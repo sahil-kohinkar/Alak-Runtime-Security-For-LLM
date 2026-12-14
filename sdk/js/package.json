@@ -1,0 +1,17 @@
+{
+  "name": "alak",
+  "version": "0.2.0",
+  "description": "Alak — Trust & Decision Intelligence Platform SDK",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": ["ai", "trust", "decision", "oracle", "llm", "consensus"],
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.5.0"
+  }
+}

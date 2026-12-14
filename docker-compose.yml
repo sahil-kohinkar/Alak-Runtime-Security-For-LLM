@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - USE_EMBEDDINGS=true
+      - USE_XGBOOST=true
+      - HF_TOKEN=${HF_TOKEN:-}
+    env_file:
+      - .env.prod
+    volumes:
+      - ./data/embeddings_cache:/app/data/embeddings_cache
+      - ./app/fabrics/threat/models:/app/app/fabrics/threat/models
+    restart: unless-stopped
+
+  nextchat:
+    image: yidadaa/chatgpt-next-web:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - BASE_URL=http://host.docker.internal:8000
+      - DEFAULT_MODEL=mimo-v2.5
+      - CUSTOM_MODELS=-all,+mimo-v2.5,+mimo-v2.5-raw
+      - HIDE_BALANCE_QUERY=1
+      - TITLE=Alak Chat
+    restart: unless-stopped

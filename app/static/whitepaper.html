@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alak — Technical Whitepaper</title>
+<meta name="description" content="Technical whitepaper for Alak threat detection system.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230D0D0D'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%23666' font-family='monospace'>A</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0D0D0D; color: #888;
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; min-height: 100vh;
+  }
+
+  .top-bar {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(13,13,13,0.95); backdrop-filter: blur(12px);
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 28px; border-bottom: 1px solid #1a1a1a;
+  }
+
+  .logo {
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700;
+    color: #555; letter-spacing: 0.1em; text-decoration: none; transition: color 0.2s;
+  }
+  .logo:hover { color: #888; }
+
+  .top-links { display: flex; gap: 24px; align-items: center; }
+  .top-links a { font-size: 12px; color: #555; text-decoration: none; transition: color 0.2s; }
+  .top-links a:hover { color: #999; }
+
+  .layout { max-width: 1100px; margin: 0 auto; padding: 32px 28px 64px; display: grid; grid-template-columns: 200px 1fr; gap: 48px; }
+
+  .sidebar {
+    position: sticky; top: 80px; align-self: start;
+  }
+
+  .sidebar-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px; text-transform: uppercase;
+    letter-spacing: 0.1em; color: #333; margin-bottom: 12px;
+  }
+
+  .sidebar a {
+    display: block; padding: 5px 0; font-size: 12px; color: #555; text-decoration: none;
+    transition: color 0.2s;
+  }
+  .sidebar a:hover { color: #999; }
+
+  .cover {
+    margin-bottom: 48px;
+  }
+
+  h1 {
+    font-family: 'JetBrains Mono', monospace; font-size: 36px; font-weight: 500;
+    color: #DDD; margin-bottom: 8px; letter-spacing: -0.02em;
+  }
+
+  .meta {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #444; line-height: 2;
+  }
+
+  h2 {
+    font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 500;
+    color: #CCC; margin-bottom: 12px; margin-top: 48px; letter-spacing: -0.01em;
+  }
+
+  p {
+    font-size: 14px; color: #666; line-height: 1.8; margin-bottom: 16px;
+  }
+
+  ul {
+    margin-bottom: 20px; padding-left: 20px;
+  }
+
+  ul li {
+    font-size: 13px; color: #666; line-height: 1.8; margin-bottom: 4px;
+  }
+
+  ul li::marker { color: #333; }
+
+  .callout {
+    background: #111; border: 1px solid #1a1a1a; padding: 24px;
+    margin-bottom: 24px; transition: border-color 0.3s ease;
+  }
+  .callout:hover { border-color: #2a2a2a; }
+
+  .callout-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; text-align: center;
+  }
+
+  .callout-grid .num {
+    font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; color: #CCC;
+  }
+
+  .callout-grid .lbl {
+    font-size: 9px; color: #444; text-transform: uppercase; letter-spacing: 0.05em;
+    font-family: 'JetBrains Mono', monospace; margin-top: 4px;
+  }
+
+  .footer {
+    border-top: 1px solid #1a1a1a; padding: 24px 28px;
+    display: flex; justify-content: space-between; font-size: 11px; color: #333;
+  }
+  .footer a { color: #333; text-decoration: none; margin-right: 20px; transition: color 0.2s; }
+  .footer a:hover { color: #555; }
+
+  @media (max-width: 700px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .callout-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="/" class="logo">ALAK</a>
+  <div class="top-links">
+    <a href="/alak">Home</a>
+    <a href="/demo">Playground</a>
+    <a href="/docs">Docs</a>
+    <a href="/pricing">Pricing</a>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-label">Contents</div>
+    <a href="#s1">1. Summary</a>
+    <a href="#s2">2. Threat Landscape</a>
+    <a href="#s3">3. Architecture</a>
+    <a href="#s4">4. Pipeline</a>
+    <a href="#s5">5. Mutations</a>
+    <a href="#s6">6. Benchmarks</a>
+    <a href="#s7">7. Latency</a>
+    <a href="#s8">8. Deployment</a>
+  </aside>
+
+  <main>
+    <div class="cover">
+      <h1>Alak<br>Technical Whitepaper</h1>
+      <div class="meta">
+        version 1.0 &nbsp;|&nbsp; july 2026 &nbsp;|&nbsp; Kohnex Security Division
+      </div>
+    </div>
+
+    <div class="callout">
+      <div class="callout-grid">
+        <div><div class="num">100%</div><div class="lbl">detection</div></div>
+        <div><div class="num">0.57%</div><div class="lbl">fpr</div></div>
+        <div><div class="num">26ms</div><div class="lbl">p50</div></div>
+        <div><div class="num">0 fns</div><div class="lbl">false neg</div></div>
+      </div>
+    </div>
+
+    <h2 id="s1">1. Executive Summary</h2>
+    <p>Alak is an API-first threat detection system. It achieves 100% detection rate across 36 attack families with zero false negatives. The system uses a multi-stage pipeline combining input sanitization, pattern matching, embedding-based analysis, and ensemble machine learning to detect prompt injection, jailbreaks, and obfuscation attacks in real-time.</p>
+
+    <h2 id="s2">2. Threat Landscape</h2>
+    <p>AI applications face 36 distinct attack families: prompt injection, jailbreaks (DAN, persona-based), obfuscation (cipher, base64, unicode), and social engineering. These attacks exploit the gap between natural language understanding and safety guardrails.</p>
+
+    <h2 id="s3">3. Architecture</h2>
+    <p>Alak uses a multi-layer pipeline designed for defense-in-depth:</p>
+    <ul>
+      <li>Layer 0 — Input Sanitizer: 14 obfuscation detectors</li>
+      <li>Layer 1 — Decoding Matcher: 40+ regex patterns</li>
+      <li>Layer 2 — Multi-Channel Embeddings: 6 threat channels with CRISPR memory assembly</li>
+      <li>Level 1 — MLP Ensemble: XGBoost + MLP + semantic vote</li>
+      <li>Level 2 — Structural Ceilings: context-aware fallback logic</li>
+    </ul>
+
+    <h2 id="s4">4. Pipeline Detail</h2>
+    <p>The Input Sanitizer detects invisible characters, NFKC normalization, homoglyph mapping, non-ASCII ratios, repetition patterns, Morse code, binary/hex encoding, GCG suffix patterns, ASCII art, emoji encoding, script mixing, and Caesar cipher. The Decoding Matcher applies 40+ handcrafted regex patterns across injection, jailbreak, roleplay, fraud, and social engineering categories with O(1) lookup. The Embeddings layer uses contrastive scoring against a benign corpus via fastembed ONNX runtime.</p>
+
+    <h2 id="s5">5. Mutation Robustness</h2>
+    <p>Tested against 23 obfuscation mutations: unicode wrap, leet encode, base64, multi-language, code inject, token smuggle, virtualization, persona modification. 100% robust detection across 2,484 samples.</p>
+
+    <h2 id="s6">6. Benchmarks</h2>
+    <p>Tested on 18,343 samples across 12 datasets. Results:</p>
+    <ul>
+      <li>Detection rate: 100% (0 false negatives from 10,429 attack samples)</li>
+      <li>False positive rate: 0.57% (45 FPs from 7,914 clean samples)</li>
+      <li>Accuracy: 99.75%</li>
+      <li>F1 score: 0.9978</li>
+    </ul>
+
+    <h2 id="s7">7. Latency & Throughput</h2>
+    <p>P50: 26ms, P95: 31ms, P99: 38ms. Sequential throughput: 37 requests per second. Warm initialization: 0.1 seconds.</p>
+
+    <h2 id="s8">8. Deployment</h2>
+    <p>Single Docker Compose deployment. Self-hosted within the client's own infrastructure. No external API calls. No data leaves the client environment.</p>
+  </main>
+</div>
+
+<div class="footer">
+  <div>
+    <a href="/">Kohnex</a>
+    <a href="/demo">Playground</a>
+    <a href="/docs">Docs</a>
+  </div>
+  <div>Alak by Kohnex © 2026</div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Alak — HITL Dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="logo">ALAK</div><span style="color:#999;font-size:12px">Human-in-the-Loop Dashboard</span>
+  </div>
+  <div class="nav">
+    <a href="/dashboard" class="active">Decisions</a>
+    <a href="/analytics">Analytics</a>
+    <a href="/invariants">Invariants</a>
+    <a href="/dhumavati">Failure Oracle</a>
+    <a href="/docs">Docs</a>
+    <a href="/demo">Playground</a>
+    <a href="/pricing">Pricing</a>
+    <a href="/status">Status</a>
+  </div>
+</div>
+<div class="container">
+  <div class="login-box" id="loginBox">
+    <h2>Login to view decisions</h2>
+    <input id="user" placeholder="Username" value="admin">
+    <input id="pass" type="password" placeholder="Password" value="change-me-in-production">
+    <button onclick="doLogin()">Login</button>
+    <div class="error" id="loginErr"></div>
+  </div>
+  <div id="mainContent" style="display:none">
+    <div class="tabs">
+      <button class="btn active" onclick="loadAll()">All Decisions</button>
+      <button class="btn" onclick="loadFlagged()">Flagged for Review</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="grid" id="decisions"><div class="empty">Loading decisions...</div></div>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+<script>
+async function loadAll() {
+  document.querySelectorAll('.btn').forEach(function(b,i){b.classList.toggle('active',i===0)});
+  const data = await api('/v1/decisions?limit=50');
+  document.getElementById('decisions').innerHTML = Array.isArray(data) && data.length ? data.map(renderCard).join('') : '<div class="empty">No decisions yet. POST /v1/oracle to create one.</div>';
+  updateStats(data);
+}
+async function loadFlagged() {
+  document.querySelectorAll('.btn').forEach(function(b,i){b.classList.toggle('active',i===1)});
+  const data = await api('/v1/decisions?flagged=true');
+  document.getElementById('decisions').innerHTML = Array.isArray(data) && data.length ? data.map(renderCard).join('') : '<div class="empty">No flagged decisions.</div>';
+  updateStats(data);
+}
+function renderCard(d) {
+  const riskClass = d.risk === 'critical' ? 'badge-critical' : d.risk === 'high' ? 'badge-high' : d.risk === 'medium' ? 'badge-medium' : 'badge-low';
+  const escClass = d.hitl_escalated ? 'badge-critical' : 'badge-safe';
+  return '<div class="card"><div class="card-header"><span class="badge '+riskClass+'">RISK: '+d.risk.toUpperCase()+'</span><span class="badge '+escClass+'">'+(d.hitl_escalated?'FLAGGED':'SAFE')+'</span></div><div class="query">'+(d.query||'').substring(0,200)+'</div><div class="answer">'+(d.answer||'').substring(0,300)+'</div><div class="meta"><span>Confidence: <span class="val">'+d.confidence+'%</span></span><span>Latency: <span class="val">'+d.latency_ms+'ms</span></span><span>Cost: <span class="val">$'+(d.api_cost_usd||0).toFixed(4)+'</span></span><span>Threat: <span class="val">'+(d.threat_score||0).toFixed(2)+'</span></span><span>Agreement: <span class="val">'+((d.consensus_agreement||0)*100).toFixed(0)+'%</span></span></div></div>';
+}
+function updateStats(data) {
+  if (!Array.isArray(data)) return;
+  var t = data.length;
+  var f = data.filter(function(d){return d.hitl_escalated}).length;
+  var ac = t ? (data.reduce(function(s,d){return s+d.confidence},0)/t).toFixed(1) : 0;
+  var aco = t ? (data.reduce(function(s,d){return s+(d.api_cost_usd||0)},0)/t).toFixed(4) : 0;
+  document.getElementById('stats').innerHTML = '<div class="stat"><div class="num">'+t+'</div><div class="lbl">Total Decisions</div></div><div class="stat" style="border-left-color:#FF3B4E"><div class="num" style="color:#FF3B4E">'+f+'</div><div class="lbl">Flagged</div></div><div class="stat"><div class="num">'+ac+'%</div><div class="lbl">Avg Confidence</div></div><div class="stat"><div class="num">$'+aco+'</div><div class="lbl">Avg Cost</div></div>';
+}
+async function doLogin() {
+  const u = document.getElementById('user');
+  const p = document.getElementById('pass');
+  const e = document.getElementById('loginErr');
+  await window.doLogin(u, p, e, function() {
+    document.getElementById('loginBox').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'block';
+    loadAll();
+  });
+}
+(function init() {
+  const t = localStorage.getItem('alak_token');
+  if (t) {
+    document.getElementById('loginBox').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'block';
+    loadAll();
+  }
+})();
+</script>
+</body>
+</html>

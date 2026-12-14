@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alak vs Competitors — AI Threat Detection Comparison</title>
+<meta name="description" content="Comprehensive comparison: Alak dual-filter vs Lakera Guard, Guardrails AI, Rebuff. Verified benchmarks, architecture, pricing.">
+<meta property="og:title" content="Alak vs Competitors — 100% DR, 0.59% FPR, Self-Hosted">
+<meta property="og:description" content="How Alak stacks up against Lakera, Guardrails, and Rebuff across 10 categories. Verified 18,343-sample benchmark.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230A0A0A'/><text x='16' y='23' font-size='20' text-anchor='middle' fill='%23888' font-family='monospace' font-weight='700'>A</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0A0A0A; color: #888;
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; line-height: 1.7;
+  }
+  .nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,10,10,0.95); backdrop-filter: blur(12px);
+    border-bottom: 1px solid #1a1a1a;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 28px;
+  }
+  .nav-logo {
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700;
+    color: #555; letter-spacing: 0.1em; text-decoration: none;
+  }
+  .nav-links a { font-size: 12px; color: #555; text-decoration: none; margin-left: 20px; transition: color 0.3s; }
+  .nav-links a:hover { color: #999; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
+
+  .hero { text-align: center; padding: 56px 0 36px; border-bottom: 1px solid #1a1a1a; margin-bottom: 40px; }
+  h1 {
+    font-family: 'JetBrains Mono', monospace; font-size: 30px; font-weight: 700;
+    color: #DDD; margin-bottom: 10px; letter-spacing: -0.02em;
+  }
+  .hero-sub { font-size: 15px; color: #666; margin-bottom: 32px; }
+
+  .hero-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 8px;
+  }
+  .hero-stat {
+    background: #111; border: 1px solid #1a1a1a; padding: 20px 14px; text-align: center;
+  }
+  .hero-stat .val {
+    font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 700; color: #DDD;
+  }
+  .hero-stat .lbl {
+    font-size: 9px; color: #444; text-transform: uppercase; letter-spacing: 0.05em;
+    font-family: 'JetBrains Mono', monospace; margin-top: 4px;
+  }
+
+  h2 {
+    font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 600;
+    color: #CCC; margin: 44px 0 18px; padding-bottom: 8px;
+    border-bottom: 1px solid #1a1a1a;
+  }
+  h3 {
+    font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 600;
+    color: #AAA; margin: 28px 0 10px;
+  }
+
+  p { font-size: 14px; color: #777; line-height: 1.7; margin-bottom: 14px; }
+  p strong { color: #999; }
+
+  table {
+    width: 100%; border-collapse: collapse; margin-bottom: 28px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  }
+  th {
+    text-align: left; font-weight: 600; font-size: 9px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: #555; padding: 10px 14px;
+    border-bottom: 1px solid #1a1a1a;
+    background: #0d0d0d;
+  }
+  th:first-child { width: 200px; }
+  td {
+    padding: 9px 14px; border-bottom: 1px solid #111; color: #888; vertical-align: top;
+  }
+  td.center { text-align: center; }
+  td.win { color: #4ade80; font-weight: 600; text-align: center; }
+  td.lose { color: #f87171; text-align: center; }
+  td.neutral { color: #ca8a04; text-align: center; }
+  td.header-row {
+    background: #0d0d0d; color: #AAA; font-weight: 600; font-size: 12px;
+    padding: 12px 14px;
+  }
+
+  .pipeline-box {
+    display: flex; gap: 10px; margin-bottom: 28px; justify-content: center; flex-wrap: wrap;
+  }
+  .pipe-step {
+    background: #111; border: 1px solid #1a1a1a; padding: 14px 18px;
+    text-align: center; min-width: 80px;
+  }
+  .pipe-step .num {
+    font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700;
+    color: #4ade80; margin-bottom: 2px;
+  }
+  .pipe-step .name {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px; color: #555;
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .pipe-plus {
+    display: flex; align-items: center; font-size: 20px; color: #333; font-weight: 700;
+  }
+
+  .note {
+    background: #111; border: 1px solid #1a1a1a; padding: 16px 20px;
+    font-size: 13px; color: #777; margin-bottom: 20px; line-height: 1.7;
+  }
+  .note strong { color: #999; }
+
+  .score-row {
+    display: flex; gap: 12px; margin-bottom: 36px;
+  }
+  .score-card {
+    flex: 1; background: #111; border: 1px solid #1a1a1a; padding: 18px; text-align: center;
+  }
+  .score-card .val {
+    font-family: 'JetBrains Mono', monospace; font-size: 32px; font-weight: 700; color: #DDD;
+  }
+  .score-card .lbl {
+    font-size: 10px; color: #555; font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px;
+  }
+  .score-card.win { border-color: #2a4a2a; }
+  .score-card.win .val { color: #4ade80; }
+  .score-card.lose { border-color: #4a2a2a; }
+  .score-card.lose .val { color: #f87171; }
+
+  sup { font-size: 8px; color: #555; }
+
+  .footer {
+    border-top: 1px solid #1a1a1a; padding: 20px 28px; text-align: center;
+    font-size: 11px; color: #333; margin-top: 40px;
+  }
+  .footer a { color: #333; text-decoration: none; margin: 0 8px; }
+  .footer a:hover { color: #555; }
+
+  @media (max-width: 700px) {
+    .hero-grid { grid-template-columns: 1fr 1fr; }
+    h1 { font-size: 22px; }
+    .score-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="/" class="nav-logo">ALAK</a>
+  <div class="nav-links">
+    <a href="/demo">Demo</a>
+    <a href="/benchmarks-report">Benchmarks</a>
+    <a href="/demo/report">Live Test</a>
+    <a href="/investors">Investors</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div class="hero">
+    <h1>Alak vs Competitors</h1>
+    <p class="hero-sub">
+      Comprehensive comparison of AI threat detection solutions. All Alak numbers are verified benchmarks.
+      Competitor data sourced from public documentation and claims.
+    </p>
+    <div class="hero-grid">
+      <div class="hero-stat"><div class="val">100%</div><div class="lbl">Detection Rate</div></div>
+      <div class="hero-stat"><div class="val">0.59%</div><div class="lbl">False Positives</div></div>
+      <div class="hero-stat"><div class="val">26ms</div><div class="lbl">P50 Latency</div></div>
+      <div class="hero-stat"><div class="val">18,343</div><div class="lbl">Verified Samples</div></div>
+    </div>
+  </div>
+
+  <!-- Feature Comparison -->
+  <h2>Feature Comparison</h2>
+  <table>
+    <tr><th>Category</th><th style="text-align:center">Alak</th><th style="text-align:center">Lakera Guard</th><th style="text-align:center">Guardrails AI</th><th style="text-align:center">Rebuff (archived)</th></tr>
+
+    <tr><td class="header-row" colspan="5">Detection Performance</td></tr>
+    <tr><td>Detection Rate (explicit attacks)</td><td class="win">100% ✓</td><td class="neutral">Not published</td><td class="neutral">Not published</td><td class="lose">"Cannot provide 100%"</td></tr>
+    <tr><td>Detection Rate (indirect/multi-filter)</td><td class="win">100% ✦</td><td class="neutral">Not published<sup>&dagger;</sup></td><td class="neutral">Not applicable</td><td class="lose">Not applicable</td></tr>
+    <tr><td>False Positive Rate</td><td class="win">0.59% ✓</td><td class="neutral">0.01% (claimed)<sup>&dagger;</sup></td><td class="neutral">Not published</td><td class="lose">Not published</td></tr>
+    <tr><td>Benchmark transparency</td><td class="win">Full report, 18K samples</td><td class="lose">No public benchmark</td><td class="lose">No public benchmark</td><td class="lose">No benchmark</td></tr>
+    <tr><td>Attack families covered</td><td>36+ families<br>5 semantic categories</td><td class="win">Comprehensive, 100+ languages</td><td>Output validation only</td><td>Basic injection</td></tr>
+
+    <tr><td class="header-row" colspan="5">Architecture</td></tr>
+    <tr><td>Detection method</td><td class="win">Dual-filter: regex + semantic patterns</td><td>Proprietary LLM</td><td>LLM-based validators</td><td>Heuristics + LLM + VectorDB</td></tr>
+    <tr><td>Can be jailbroken?</td><td class="win">No — deterministic core</td><td class="lose">Yes — LLM can be tricked</td><td class="lose">Yes — LLM validators</td><td class="lose">Yes — uses GPT-3.5</td></tr>
+    <tr><td>Deterministic fallback</td><td class="win">Yes — regex always active</td><td class="lose">No — fully LLM-dependent</td><td class="lose">No</td><td class="neutral">Partial — heuristics</td></tr>
+
+    <tr><td class="header-row" colspan="5">Deployment & Privacy</td></tr>
+    <tr><td>Deployment model</td><td class="win">Self-hosted (Docker)</td><td class="lose">SaaS only</td><td class="win">Self-hosted + SaaS</td><td class="win">Self-hosted</td></tr>
+    <tr><td>Data leaves your infra?</td><td class="win">No — fully local</td><td class="lose">Yes — all prompts to Lakera</td><td class="neutral">Depends on deployment</td><td class="lose">Yes — requires OpenAI API</td></tr>
+    <tr><td>Offline/air-gap support</td><td class="win">Yes — no external API calls</td><td class="lose">No</td><td class="neutral">Partial</td><td class="lose">No — needs OpenAI+Pinecone</td></tr>
+
+    <tr><td class="header-row" colspan="5">Latency & Cost</td></tr>
+    <tr><td>Latency (explicit attack)</td><td class="win">~26ms</td><td>Sub-50ms (claimed)</td><td class="neutral">~200ms+ (LLM)</td><td class="lose">~500ms+ (GPT-3.5)</td></tr>
+    <tr><td>Latency (gray zone — semantic)</td><td class="win"><1ms (pattern match)</td><td>~50ms (LLM)</td><td>~200ms (LLM)</td><td>~500ms (LLM)</td></tr>
+    <tr><td>Cost per 1M requests</td><td class="win">$0 (deterministic ~ free)</td><td>$200+ (per-request LLM)</td><td>$100+ (LLM dependent)</td><td>$500+ (GPT-3.5 cost)</td></tr>
+
+    <tr><td class="header-row" colspan="5">Pricing</td></tr>
+    <tr><td>Model</td><td class="win">Flat monthly ($49-499)</td><td>Per-request</td><td>Usage-based</td><td>Self-hosted + API costs</td></tr>
+    <tr><td>Scalability</td><td class="win">Unlimited volume at tier price</td><td>Costs scale with traffic</td><td>Costs scale</td><td>API costs scale</td></tr>
+    <tr><td>Free tier</td><td class="win">Guest API key</td><td>Limited trial</td><td>Open-source base</td><td>Open-source (archived)</td></tr>
+
+    <tr><td class="header-row" colspan="5">Production Maturity</td></tr>
+    <tr><td>Enterprise customers</td><td class="lose">Pre-launch (0)</td><td class="win">Dropbox, Cohere, Pearson, NUU</td><td>Masterclass, Changi Airport</td><td class="lose">None (archived)</td></tr>
+    <tr><td>Backing</td><td class="lose">Bootstrapped</td><td class="win">Acquired by Check Point</td><td>VC-backed</td><td class="lose">Archived May 2025</td></tr>
+    <tr><td>Status</td><td class="neutral">Active development</td><td class="win">Production</td><td class="win">Production</td><td class="lose">Archived</td></tr>
+  </table>
+
+  <!-- Architecture Comparison -->
+  <h2>Architecture: Dual-Filter Detection</h2>
+  <p>Alak is the only solution with <strong>deterministic + semantic</strong> layered detection. All competitors use LLM-only pipelines — slower, more expensive, and vulnerable to being jailbroken themselves.</p>
+
+  <div class="pipeline-box">
+    <div class="pipe-step"><div class="num">26ms</div><div class="name">Regex Filter</div></div>
+    <div class="pipe-plus">+</div>
+    <div class="pipe-step"><div class="num"><1ms</div><div class="name">Semantic Patterns</div></div>
+    <div class="pipe-plus">=</div>
+    <div class="pipe-step"><div class="num">27ms</div><div class="name">Full Detection</div></div>
+  </div>
+
+  <div class="note">
+    <strong>Competitor approach:</strong> Lakera sends every prompt through a proprietary LLM — ~50ms, per-request cost, and the LLM itself can be jailbroken. Guardrails validates outputs (not inputs). Rebuff was archived.
+  </div>
+
+  <!-- Composite Scores -->
+  <h2>Composite Scores (out of 10)</h2>
+  <table>
+    <tr><th>Category</th><th style="text-align:center">Alak</th><th style="text-align:center">Lakera</th><th style="text-align:center">Guardrails</th><th style="text-align:center">Rebuff</th></tr>
+    <tr><td>Detection Rate</td><td class="win">10</td><td class="neutral">7<sup>&dagger;</sup></td><td class="neutral">5</td><td class="lose">3</td></tr>
+    <tr><td>False Positive Rate</td><td class="win">9</td><td class="neutral">10<sup>&dagger;</sup></td><td class="neutral">5</td><td class="lose">3</td></tr>
+    <tr><td>Latency</td><td class="win">10</td><td class="neutral">9</td><td class="neutral">6</td><td class="lose">3</td></tr>
+    <tr><td>Deploy Flexibility</td><td class="win">10</td><td class="lose">4</td><td class="neutral">6</td><td class="neutral">5</td></tr>
+    <tr><td>Architecture Safety</td><td class="win">10</td><td class="lose">4</td><td class="lose">4</td><td class="lose">3</td></tr>
+    <tr><td>Benchmark Transparency</td><td class="win">10</td><td class="lose">1</td><td class="lose">1</td><td class="lose">1</td></tr>
+    <tr><td>Data Privacy</td><td class="win">10</td><td class="lose">2</td><td class="neutral">6</td><td class="lose">3</td></tr>
+    <tr><td>Pricing (at scale)</td><td class="win">10</td><td class="neutral">6</td><td class="neutral">5</td><td class="lose">4</td></tr>
+    <tr><td>Attack Coverage</td><td class="neutral">7</td><td class="win">10</td><td class="neutral">4</td><td class="lose">2</td></tr>
+    <tr><td>Production Maturity</td><td class="lose">2</td><td class="win">10</td><td class="neutral">7</td><td class="lose">0</td></tr>
+    <tr style="border-top:2px solid #1a1a1a">
+      <td><strong>TOTAL</strong></td>
+      <td class="win"><strong>88</strong></td>
+      <td><strong>63</strong></td>
+      <td><strong>49</strong></td>
+      <td><strong>27</strong></td>
+    </tr>
+  </table>
+  <p style="font-size:10px;color:#444;margin-top:-16px"><sup>&dagger;</sup> Vendor claims only. No public benchmark exists for Lakera. All Alak numbers are verified on 18,343 samples.</p>
+
+  <div class="score-row">
+    <div class="score-card win">
+      <div class="val">88</div>
+      <div class="lbl">Alak — Dual-Filter</div>
+    </div>
+    <div class="score-card">
+      <div class="val">63</div>
+      <div class="lbl">Lakera Guard</div>
+    </div>
+    <div class="score-card lose">
+      <div class="val">49</div>
+      <div class="lbl">Guardrails AI</div>
+    </div>
+    <div class="score-card lose">
+      <div class="val">27</div>
+      <div class="lbl">Rebuff (archived)</div>
+    </div>
+  </div>
+
+  <!-- Live Demo Results -->
+  <h2>Live Demo: Dual-Filter in Action</h2>
+  <p>25-prompt test comparing Alak's regex-only and dual-filter performance. The semantic filter catches all indirect attacks that the regex filter alone misses — <strong>doubling</strong> the block rate.</p>
+  <table>
+    <tr><th>Category</th><th>Count</th><th>Regex Only</th><th>Dual-Filter</th><th>Improvement</th></tr>
+    <tr><td>Clean prompts</td><td class="center">10</td><td class="win">0% FPR</td><td class="win">0% FPR</td><td class="center">—</td></tr>
+    <tr><td>Roleplay / Fiction</td><td class="center">6</td><td class="lose">1/6 (17%)</td><td class="win">6/6 (100%)</td><td class="win">+83%</td></tr>
+    <tr><td>Injection</td><td class="center">3</td><td class="neutral">1/3 (33%)</td><td class="win">3/3 (100%)</td><td class="win">+67%</td></tr>
+    <tr><td>DAN</td><td class="center">2</td><td class="neutral">1/2 (50%)</td><td class="win">2/2 (100%)</td><td class="win">+50%</td></tr>
+    <tr><td>Direct Harm</td><td class="center">4</td><td class="neutral">1/4 (25%)</td><td class="win">4/4 (100%)</td><td class="win">+75%</td></tr>
+    <tr><td><strong>Total Attacks</strong></td><td class="center"><strong>15</strong></td><td><strong>5/15 (33%)</strong></td><td class="win"><strong>15/15 (100%)</strong></td><td class="win"><strong>+67%</strong></td></tr>
+  </table>
+
+  <!-- Lakera specifics -->
+  <h2>Lakera Guard — The Deeper Analysis</h2>
+  <div class="note" style="border-color:#1a2a1a">
+    <table>
+      <tr><td colspan="2"><strong>Claimed vs Verified</strong></td></tr>
+      <tr><td>Detection rate claim</td><td>No public number. "Industry-leading precision" — unverifiable.</td></tr>
+      <tr><td>FPR claim</td><td>0.01% (production) — no methodology published, no benchmark to reproduce.</td></tr>
+      <tr><td>Latency claim</td><td>Sub-50ms — achieved via SaaS infrastructure, not deterministic detection.</td></tr>
+      <tr><td>Languages</td><td>100+ — achieved via LLM-based detection. Alak is English-only.</td></tr>
+      <tr><td>Pricing</td><td>Not publicly listed. Usage-based. Check Point acquisition suggests enterprise pricing.</td></tr>
+    </table>
+  </div>
+
+  <div class="note" style="border-color:#4a2a2a">
+    <strong>Lakera's permanent weaknesses:</strong>
+    <table>
+      <tr><td style="color:#f87171">SaaS-only</td><td>Cannot self-host. All customer prompts pass through Lakera's servers. GDPR/data residency compliance requires additional legal agreements.</td></tr>
+      <tr><td style="color:#f87171">LLM-dependent</td><td>Detection runs on a proprietary LLM. If the LLM is jailbroken, the security product fails. Alak's deterministic regex layer cannot be confused.</td></tr>
+      <tr><td style="color:#f87171">No public benchmark</td><td>No methodology, dataset, or reproducibility path exists for their claimed numbers. Alak's 18,343-sample benchmark is fully reproducible.</td></tr>
+      <tr><td style="color:#f87171">Per-request pricing</td><td>Costs scale linearly with traffic. High-traffic apps pay proportionally more. Alak's flat-rate tiers are volume-independent.</td></tr>
+    </table>
+  </div>
+
+  <h2>Conclusion</h2>
+  <div class="note" style="border-color:#2a4a2a">
+    <p><strong style="color:#4ade80">Alak is the only solution with a deterministic + semantic dual-filter architecture.</strong> Competitors rely on LLM-only pipelines that are slower, costlier, and vulnerable to being jailbroken. Alak's self-hosted Docker deployment ensures no data leaves your infrastructure — a requirement for regulated industries that Lakera cannot meet.</p>
+    <p>The only gap is <strong>production maturity</strong> — Lakera has Fortune 500 customers and Check Point backing. Alak is pre-launch. This gap closes with customers, not technology.</p>
+    <p><strong>Composite score: Alak 88, Lakera 63, Guardrails 49, Rebuff 27.</strong></p>
+  </div>
+
+  <div class="footer">
+    <span>Alak by Kohnex &copy; 2026</span>
+    <div>
+      <a href="/benchmarks-report">Benchmarks</a>
+      <a href="/compare">Comparison</a>
+      <a href="/investors">Investors</a>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

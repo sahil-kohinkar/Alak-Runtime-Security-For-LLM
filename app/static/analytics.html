@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Alak — Analytics</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="logo">ALAK</div><span style="color:#999;font-size:12px">Analytics</span>
+  </div>
+  <div class="nav">
+    <a href="/dashboard">Decisions</a>
+    <a href="/analytics" class="active">Analytics</a>
+    <a href="/invariants">Invariants</a>
+    <a href="/dhumavati">Failure Oracle</a>
+    <a href="/docs">Docs</a>
+    <a href="/demo">Playground</a>
+    <a href="/pricing">Pricing</a>
+    <a href="/status">Status</a>
+  </div>
+</div>
+<div class="container" id="app">
+  <div class="empty">Loading analytics...</div>
+</div>
+<script src="/static/app.js"></script>
+<script>
+function renderMetrics(s) {
+  return '<div class="metrics">'+
+    '<div class="metric"><div class="val">'+s.total_decisions+'</div><div class="lbl">Total Decisions</div></div>'+
+    '<div class="metric warn"><div class="val">'+s.flagged+'</div><div class="lbl">Flagged for Review</div></div>'+
+    '<div class="metric"><div class="val">'+s.avg_confidence+'%</div><div class="lbl">Avg Confidence</div></div>'+
+    '<div class="metric"><div class="val">'+s.avg_latency_ms+'ms</div><div class="lbl">Avg Latency</div></div>'+
+    '<div class="metric"><div class="val">$'+s.total_cost_usd.toFixed(4)+'</div><div class="lbl">Total API Cost</div></div>'+
+    (s.feedback_accuracy !== null ? '<div class="metric '+(s.feedback_accuracy >= 80 ? 'success' : s.feedback_accuracy >= 60 ? 'warn' : 'danger')+'"><div class="val">'+s.feedback_accuracy+'%</div><div class="lbl">Accuracy ('+s.feedback_count+' feedback)</div></div>' : '<div class="metric"><div class="val">-</div><div class="lbl">Accuracy (no feedback)</div></div>')+
+    '</div>';
+}
+function renderTrendSVG(trend) {
+  if (!trend || trend.length < 2) return '<div class="chart-card"><div class="chart-title">CONFIDENCE TREND (30 days)</div><div class="empty">Not enough data yet</div></div>';
+  var w = 580, h = 160, pad = {l:50, r:20, t:20, b:30};
+  var pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  var vals = trend.map(function(d){return d.avg_confidence});
+  var min = Math.max(0, Math.min.apply(null, vals) - 5);
+  var max = Math.min(100, Math.max.apply(null, vals) + 5);
+  var scaleY = function(v){return pad.t + ph - ((v - min) / (max - min)) * ph};
+  var scaleX = function(i){return pad.l + (i / (trend.length - 1)) * pw};
+  var path = trend.map(function(d,i){return (i===0?'M':'L')+' '+scaleX(i).toFixed(1)+' '+scaleY(d.avg_confidence).toFixed(1);}).join(' ');
+  var dots = trend.map(function(d,i){return '<circle cx="'+scaleX(i).toFixed(1)+'" cy="'+scaleY(d.avg_confidence).toFixed(1)+'" r="3" fill="#B9FF66"><title>'+d.date+': '+d.avg_confidence+'% ('+d.count+' decisions)</title></circle>';}).join('');
+  var yLabels = '';
+  for (var y = Math.ceil(min/10)*10; y <= max; y += 10) {
+    yLabels += '<line x1="'+pad.l+'" y1="'+scaleY(y).toFixed(1)+'" x2="'+(w-pad.r)+'" y2="'+scaleY(y).toFixed(1)+'" stroke="#272727" stroke-width="1"/><text x="'+(pad.l-8)+'" y="'+(scaleY(y)+4)+'" fill="#5A5A5A" font-size="9" text-anchor="end">'+y+'</text>';
+  }
+  return '<div class="chart-card"><div class="chart-title">CONFIDENCE TREND ('+trend.length+' days)</div><svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+yLabels+'<path d="'+path+'" fill="none" stroke="#B9FF66" stroke-width="2" stroke-linejoin="round"/>'+dots+'</svg></div>';
+}
+function renderRiskBars(risk, colors) {
+  if (!risk || Object.keys(risk).length === 0) return '<div class="chart-card"><div class="chart-title">RISK DISTRIBUTION</div><div class="empty">No data</div></div>';
+  var total = Object.values(risk).reduce(function(a,b){return a+b},0) || 1;
+  var order = ['critical','high','medium','low'];
+  var html = '<div class="chart-card"><div class="chart-title">RISK DISTRIBUTION</div>';
+  for (var i = 0; i < order.length; i++) {
+    var r = order[i], count = risk[r] || 0, pct = (count/total*100).toFixed(1);
+    html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:11px"><span style="color:#999">'+r.toUpperCase()+'</span><span style="color:'+(colors[r]||'#999')+'">'+count+' ('+pct+'%)</span></div>';
+    html += '<div class="bar"><div class="bar-fill" style="width:'+pct+'%;background:'+(colors[r]||'#999')+'"></div></div>';
+  }
+  return html+'</div>';
+}
+function renderThreatBars(buckets) {
+  var total = Object.values(buckets).reduce(function(a,b){return a+b},0) || 1;
+  var labels = {safe:'Safe (<0.2)',low:'Low (0.2-0.4)',medium:'Medium (0.4-0.6)',high:'High (0.6-0.8)',critical:'Critical (0.8+)'};
+  var colors = {safe:'#4ADE80',low:'#B9FF66', medium:'#FFCB47', high:'#FF7733', critical:'#FF3B4E'};
+  var html = '<div class="chart-card"><div class="chart-title">THREAT DETECTION</div>';
+  for (var k in labels) { var c = buckets[k]||0; var pct=(c/total*100).toFixed(1); html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:11px"><span style="color:#999">'+labels[k]+'</span><span style="color:'+colors[k]+'">'+c+' ('+pct+'%)</span></div><div class="bar"><div class="bar-fill" style="width:'+pct+'%;background:'+colors[k]+'"></div></div>'; }
+  return html+'</div>';
+}
+function renderModelCosts(models) {
+  if (!models||!models.length) return '';
+  var html = '<div class="chart-card"><div class="chart-title">COST BY MODEL</div>';
+  for (var i=0;i<models.length;i++) { var m=models[i]; var name=m.model.length>25?m.model.substring(0,22)+'...':m.model; html+='<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:11px"><span style="color:#999">'+name+'</span><span style="color:#B9FF66">$'+m.cost.toFixed(4)+'</span></div>'; }
+  return html+'</div>';
+}
+function renderColdDomains(domains) {
+  var html='<div class="chart-card"><div class="chart-title">DOMAIN COVERAGE (cold = less than 5 decisions)</div>';
+  for(var i=0;i<domains.length;i++){var d=domains[i];html+='<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:11px"><span style="color:#999">'+d.domain+'</span><span>'+d.count+' decisions <span class="cold-badge '+(d.is_cold?'cold':'warm')+'">'+(d.is_cold?'COLD':'WARM')+'</span></span></div>';}
+  return html+'</div>';
+}
+async function load() {
+  var data = await api('/v1/analytics');
+  if (!data) return;
+  var s = data.summary;
+  var html = renderMetrics(s);
+  html += '<div class="charts">'+renderTrendSVG(data.confidence_trend)+renderRiskBars(data.risk_distribution, data.risk_colors)+'</div>';
+  html += '<div class="grid-2">'+renderThreatBars(data.threat_buckets)+renderModelCosts(data.model_costs)+'</div>';
+  html += '<div class="grid-2">'+renderColdDomains(data.cold_domains)+
+    '<div class="chart-card"><div class="chart-title">DRIFT & VERSIONING</div><table><tr><th>SNAPSHOT</th><th>CONFIDENCE</th><th>AGREEMENT</th><th>HITL RATE</th></tr>'+
+    (data.drift_snapshots||[]).map(function(d){return '<tr><td style="color:#5A5A5A">'+d.id.substring(0,8)+'</td><td>'+d.avg_confidence+'%</td><td>'+(d.avg_agreement*100).toFixed(0)+'%</td><td>'+(d.hitl_rate*100).toFixed(0)+'%</td></tr>'}).join('')+
+    '</table><div style="margin-top:12px;font-size:11px;color:#999">Answer changes detected: <span style="color:#B9FF66">'+data.answer_changes+'</span></div></div></div>';
+  document.getElementById('app').innerHTML = html;
+}
+(function init() {
+  var t = localStorage.getItem('alak_token');
+  if (!t) {
+    fetch('/v1/auth/token?username=admin&password=change-me-in-production', {method:'POST'})
+      .then(function(r){return r.json()})
+      .then(function(d){localStorage.setItem('alak_token', d.access_token); load()})
+      .catch(function(){document.getElementById('app').innerHTML='<div class="empty">Login failed. Check credentials.</div>'});
+  } else { load(); }
+})();
+</script>
+</body>
+</html>

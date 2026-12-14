@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Alak — Sacred Geometry</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.rule{background:#171717;border:1px solid #272727;border-left:3px solid #B9FF66;padding:14px 18px;margin-bottom:8px;border-radius:4px;display:flex;align-items:center;gap:14px}
+.rule.fail{border-left-color:#FF3B4E;background:#FF3B4E0A}
+.rule-num{font-size:20px;font-weight:800;color:#B9FF66;min-width:30px}
+.rule.fail .rule-num{color:#FF3B4E}
+.rule-name{font-weight:600;font-size:13px}
+.rule-desc{font-size:11px;color:#5A5A5A;margin-top:2px}
+.badge-pass{background:#4ADE8022;color:#4ADE80;border:1px solid #4ADE8044}
+.badge-fail{background:#FF3B4E22;color:#FF3B4E;border:1px solid #FF3B4E44}
+</style>
+</head>
+<body>
+<div class="header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="logo">ALAK</div><span style="color:#999;font-size:12px">Sacred Geometry — Architectural Invariants</span>
+  </div>
+  <div class="nav">
+    <a href="/dashboard">Decisions</a>
+    <a href="/analytics">Analytics</a>
+    <a href="/invariants" class="active">Invariants</a>
+    <a href="/dhumavati">Failure Oracle</a>
+    <a href="/docs">Docs</a>
+    <a href="/demo">Playground</a>
+    <a href="/pricing">Pricing</a>
+    <a href="/status">Status</a>
+  </div>
+</div>
+<div class="container" id="app">
+  <div class="empty">Loading invariant rules...</div>
+</div>
+<script src="/static/app.js"></script>
+<script>
+var rules = [
+  {num:"1",name:"EVIDENCE_REQUIRED",desc:"Every decision must contain evidence.",severity:"warning"},
+  {num:"2",name:"CONFIDENCE_EXPLAINABLE",desc:"Every confidence score must be explainable.",severity:"warning"},
+  {num:"3",name:"GRAPH_EDGE_PROVENANCE",desc:"Every graph edge requires provenance.",severity:"warning"},
+  {num:"4",name:"AUDIT_EVENT_REQUIRED",desc:"Every decision creates audit events.",severity:"critical"},
+  {num:"5",name:"THREAT_DNA_PASSED",desc:"Every model output passes Threat DNA.",severity:"critical"},
+  {num:"6",name:"TRUST_FABRIC_REQUIRED",desc:"No decision bypasses Trust Fabric.",severity:"critical"},
+  {num:"7",name:"TENANT_ISOLATION",desc:"Every query belongs to a tenant.",severity:"critical"},
+  {num:"8",name:"DECISION_REPLAYABLE",desc:"Every decision is replayable.",severity:"warning"}
+];
+async function load() {
+  var data = await api('/v1/invariants/check');
+  var html = '';
+  var totalV = data.total_violations || 0;
+  html += '<div class="stats"><div class="stat"><div class="num">8</div><div class="lbl">Total Rules</div></div><div class="stat"><div class="num" style="color:#4ADE80">'+(8-(data.by_rule?Object.keys(data.by_rule).length:0))+'</div><div class="lbl">Passing</div></div><div class="stat" style="border-left-color:#FF3B4E"><div class="num" style="color:#FF3B4E">'+totalV+'</div><div class="lbl">Violations</div></div></div>';
+  for (var i=0;i<rules.length;i++) {
+    var r=rules[i];var vCount=(data.by_rule||{})[r.num]||0;var failed=vCount>0;
+    html+='<div class="rule'+(failed?' fail':'')+'"><div class="rule-num">'+r.num+'</div><div style="flex:1"><div class="rule-name">'+r.name+'</div><div class="rule-desc">'+r.desc+'</div></div><span class="badge '+(failed?'badge-fail':'badge-pass')+'">'+(failed?vCount+' violations':'PASSING')+'</span><span class="badge '+(r.severity==='critical'?'badge-critical':'')+'" style="font-size:9px">'+r.severity.toUpperCase()+'</span></div>';
+  }
+  if (data.recent && data.recent.length > 0) {
+    html += '<div style="margin-top:16px;font-size:12px;color:#5A5A5A;letter-spacing:.06em;font-weight:700">RECENT VIOLATIONS</div>';
+    for (var j=0;j<data.recent.length;j++) {
+      var rv=data.recent[j];
+      html += '<div style="background:#FF3B4E0A;border:1px solid #272727;padding:8px 12px;margin-top:4px;border-radius:3px;font-size:11px;color:#999"><span style="color:#FF3B4E">Rule '+rv.rule+': '+rv.name+'</span> &mdash; '+rv.detail+'</div>';
+    }
+  }
+  document.getElementById('app').innerHTML = html;
+}
+(function init() {
+  var t = localStorage.getItem('alak_token');
+  if (!t) {
+    fetch('/v1/auth/token?username=admin&password=change-me-in-production', {method:'POST'}).then(function(r){return r.json()}).then(function(d){localStorage.setItem('alak_token', d.access_token); load()}).catch(function(){document.getElementById('app').innerHTML='<div class="empty">Login failed</div>'});
+  } else { load(); }
+})();
+</script>
+</body>
+</html>

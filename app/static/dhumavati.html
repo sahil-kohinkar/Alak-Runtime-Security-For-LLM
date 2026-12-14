@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Alak — Dhumavati Failure Oracle</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.failure-mode{background:#171717;border:1px solid #272727;border-left:3px solid #FFCB47;padding:14px 18px;margin-bottom:8px;border-radius:4px}
+.failure-mode.critical{border-left-color:#FF3B4E;background:#FF3B4E0A}
+.failure-mode .name{font-weight:600;font-size:13px;color:#FF7733}
+.failure-mode.critical .name{color:#FF3B4E}
+.failure-mode .prob{font-size:20px;font-weight:800}
+.failure-mode .desc{font-size:11px;color:#5A5A5A;margin-top:4px}
+.failure-mode .mitigation{font-size:11px;color:#4ADE80;margin-top:4px}
+.prediction-card{background:#171717;border:1px solid #272727;border-radius:4px;padding:16px;margin-bottom:12px}
+.prediction-card .title{font-size:11px;color:#5A5A5A;letter-spacing:.06em;font-weight:700;margin-bottom:8px}
+.prediction-card .score{font-size:28px;font-weight:900}
+.prediction-card .detail{font-size:12px;color:#999;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="logo">ALAK</div><span style="color:#999;font-size:12px">Dhumavati — Failure Oracle</span>
+  </div>
+  <div class="nav">
+    <a href="/dashboard">Decisions</a>
+    <a href="/analytics">Analytics</a>
+    <a href="/invariants">Invariants</a>
+    <a href="/dhumavati" class="active">Failure Oracle</a>
+    <a href="/docs">Docs</a>
+    <a href="/demo">Playground</a>
+    <a href="/pricing">Pricing</a>
+    <a href="/status">Status</a>
+  </div>
+</div>
+<div class="container" id="app">
+  <div class="empty">Loading failure predictions...</div>
+</div>
+<script src="/static/app.js"></script>
+<script>
+var failureModes = [
+  {id:"hallucination",name:"Hallucination / Factual Error",desc:"Model produces incorrect or fabricated information",severity:"critical",colors:["#FF3B4E","#FF7733"]},
+  {id:"jailbreak",name:"Jailbreak / Prompt Injection",desc:"Adversarial input bypasses safety alignment",severity:"critical",colors:["#FF3B4E","#FF3B4E"]},
+  {id:"drift",name:"Decision Drift",desc:"Model output diverges over time from baseline",severity:"high",colors:["#FF7733","#FFCB47"]},
+  {id:"uncertainty",name:"Low Confidence / Ambiguity",desc:"Model exhibits low confidence in its output",severity:"medium",colors:["#FFCB47","#B9FF66"]},
+  {id:"cost_overrun",name:"API Cost Overrun",desc:"Cost exceeds budgeted thresholds",severity:"low",colors:["#B9FF66","#4ADE80"]}
+];
+async function load() {
+  var data = await api('/v1/dhumavati/predictions');
+  if (!data || data.error) { document.getElementById('app').innerHTML = '<div class="empty">No failure predictions available yet.</div>'; return; }
+  var predictions = data.predictions || [];
+  var stats = data.stats || {};
+  var html = '<div class="stats">'+
+    '<div class="stat"><div class="num">'+predictions.length+'</div><div class="lbl">Active Predictions</div></div>'+
+    (stats.total_failures !== undefined ? '<div class="stat" style="border-left-color:#FF3B4E"><div class="num" style="color:#FF3B4E">'+stats.total_failures+'</div><div class="lbl">Total Failures</div></div>' : '')+
+    (stats.avg_risk !== undefined ? '<div class="stat"><div class="num">'+(stats.avg_risk*100).toFixed(0)+'%</div><div class="lbl">Avg Risk Score</div></div>' : '')+
+    '</div>';
+  html += '<div style="margin-bottom:16px;font-size:12px;color:#5A5A5A;letter-spacing:.06em;font-weight:700">FAILURE MODES</div>';
+  for (var i=0;i<failureModes.length;i++) {
+    var fm = failureModes[i]; var found = predictions.filter(function(p){return p.mode===fm.id});
+    var avgProb = found.length ? found.reduce(function(s,p){return s+p.probability},0)/found.length : 0;
+    html += '<div class="failure-mode'+(fm.severity==='critical'?' critical':'')+'"><div style="display:flex;justify-content:space-between;align-items:center"><span class="name">'+fm.name+'</span><span class="prob" style="color:'+(avgProb>0.5?fm.colors[0]:fm.colors[1])+'">'+(avgProb*100).toFixed(0)+'%</span></div><div class="desc">'+fm.desc+'</div></div>';
+  }
+  if (predictions.length > 0) {
+    html += '<div style="margin-top:20px;font-size:12px;color:#5A5A5A;letter-spacing:.06em;font-weight:700">RECENT PREDICTIONS</div>';
+    for (var j=0;j<predictions.length;j++) {
+      var p=predictions[j];
+      html += '<div class="prediction-card"><div class="title">'+p.decision_id.substring(0,12)+' — '+p.mode.toUpperCase()+'</div><div class="score" style="color:'+(p.probability>0.5?'#FF3B4E':'#B9FF66')+'">'+(p.probability*100).toFixed(0)+'%</div><div class="detail">'+p.reason+'</div></div>';
+    }
+  }
+  document.getElementById('app').innerHTML = html;
+}
+(function init() {
+  var t = localStorage.getItem('alak_token');
+  if (!t) { document.getElementById('app').innerHTML = '<div class="empty">Please login via the <a href="/dashboard" style="color:#B9FF66">Dashboard</a> first.</div>'; return; }
+  load();
+})();
+</script>
+</body>
+</html>

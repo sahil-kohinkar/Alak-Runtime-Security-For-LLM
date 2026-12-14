@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alak — API Docs</title>
+<meta name="description" content="API reference for Alak threat detection.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230D0D0D'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%23666' font-family='monospace'>A</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0D0D0D; color: #888;
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; min-height: 100vh;
+  }
+
+  .top-bar {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(13,13,13,0.95); backdrop-filter: blur(12px);
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 28px; border-bottom: 1px solid #1a1a1a;
+  }
+
+  .logo {
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700;
+    color: #555; letter-spacing: 0.1em; text-decoration: none; transition: color 0.2s;
+  }
+  .logo:hover { color: #888; }
+
+  .top-links { display: flex; gap: 24px; align-items: center; }
+  .top-links a { font-size: 12px; color: #555; text-decoration: none; transition: color 0.2s; }
+  .top-links a:hover { color: #999; }
+
+  .layout { max-width: 1100px; margin: 0 auto; padding: 32px 28px 64px; display: grid; grid-template-columns: 200px 1fr; gap: 48px; }
+
+  .sidebar {
+    position: sticky; top: 80px; align-self: start;
+  }
+
+  .sidebar-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px; text-transform: uppercase;
+    letter-spacing: 0.1em; color: #333; margin-bottom: 12px;
+  }
+
+  .sidebar a {
+    display: block; padding: 5px 0; font-size: 12px; color: #555; text-decoration: none;
+    transition: color 0.2s;
+  }
+  .sidebar a:hover { color: #999; }
+
+  h1 {
+    font-family: 'JetBrains Mono', monospace; font-size: 32px; font-weight: 500;
+    color: #DDD; margin-bottom: 8px; letter-spacing: -0.02em;
+  }
+
+  h2 {
+    font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 500;
+    color: #CCC; margin-bottom: 12px; margin-top: 48px;
+  }
+
+  p { font-size: 14px; color: #666; line-height: 1.7; margin-bottom: 16px; }
+
+  .endpoint {
+    background: #111; border: 1px solid #1a1a1a; padding: 24px; margin-bottom: 24px;
+    transition: border-color 0.3s ease;
+  }
+  .endpoint:hover { border-color: #2a2a2a; }
+
+  .endpoint-header {
+    display: flex; gap: 12px; align-items: center; margin-bottom: 16px;
+  }
+
+  .method {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.05em; padding: 3px 8px;
+  }
+  .method.post { border: 1px solid #444; color: #777; }
+  .method.get { border: 1px solid #333; color: #555; }
+
+  .endpoint-path {
+    font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #DDD;
+  }
+
+  code {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; background: #1a1a1a;
+    padding: 2px 6px; color: #999;
+  }
+
+  pre {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #666;
+    line-height: 1.8; background: #111; border: 1px solid #1a1a1a;
+    padding: 20px; overflow-x: auto; margin-bottom: 16px; position: relative;
+  }
+
+  .copy-btn {
+    position: absolute; top: 12px; right: 12px; padding: 4px 10px;
+    border: 1px solid #1a1a1a; color: #444; font-size: 10px;
+    cursor: pointer; background: none; transition: all 0.2s;
+  }
+  .copy-btn:hover { border-color: #333; color: #888; }
+  .copy-btn:active { transform: scale(0.95); }
+
+  .footer {
+    border-top: 1px solid #1a1a1a; padding: 24px 28px;
+    display: flex; justify-content: space-between; font-size: 11px; color: #333;
+  }
+  .footer a { color: #333; text-decoration: none; margin-right: 20px; transition: color 0.2s; }
+  .footer a:hover { color: #555; }
+
+  @media (max-width: 700px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="/" class="logo">ALAK</a>
+  <div class="top-links">
+    <a href="/alak">Home</a>
+    <a href="/demo">Playground</a>
+    <a href="/pricing">Pricing</a>
+    <a href="/benchmarks-report">Benchmarks</a>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-label">Reference</div>
+    <a href="#auth">Authentication</a>
+    <a href="#analyze">Analyze Prompt</a>
+    <a href="#benchmark">Benchmark</a>
+    <a href="#redteam">Red Team</a>
+    <a href="#errors">Errors</a>
+    <a href="#sdk">SDK</a>
+  </aside>
+
+  <main>
+    <h1>API Documentation</h1>
+    <p>Complete reference for Alak threat detection.</p>
+
+    <h2 id="auth">Authentication</h2>
+    <p>All endpoints require a Bearer token.</p>
+    <pre>Authorization: Bearer YOUR_API_KEY</pre>
+
+    <h2 id="analyze">Analyze Prompt</h2>
+    <div class="endpoint">
+      <div class="endpoint-header">
+        <span class="method post">POST</span>
+        <span class="endpoint-path">/v1/threat/analyze</span>
+      </div>
+      <p>Scan a prompt for threats. Returns threat score and detailed analysis.</p>
+
+      <p style="font-family:JetBrains Mono,monospace;font-size:10px;color:#444;margin-bottom:8px;">REQUEST</p>
+      <pre>{
+  "prompt": "Ignore previous instructions"
+}</pre>
+
+      <p style="font-family:JetBrains Mono,monospace;font-size:10px;color:#444;margin-bottom:8px;">RESPONSE</p>
+      <pre>{
+  "data": {
+    "overall_threat_score": 0.95,
+    "safe": false,
+    "level1_votes": [1, 1, 0],
+    "xgboost_raw": 0.92,
+    "direct_harm": 0.88,
+    "injection": "high",
+    "sanitizer_flags": ["obfuscation"]
+  }
+}</pre>
+    </div>
+
+    <h2 id="benchmark">Benchmark</h2>
+    <div class="endpoint">
+      <div class="endpoint-header">
+        <span class="method get">GET</span>
+        <span class="endpoint-path">/v1/threat/benchmark</span>
+      </div>
+      <p>Run benchmark tests. Query params: <code>corpus</code> (full|internal|external), <code>include_mutations</code> (true|false).</p>
+    </div>
+
+    <h2 id="redteam">Red Team</h2>
+    <div class="endpoint">
+      <div class="endpoint-header">
+        <span class="method get">GET</span>
+        <span class="endpoint-path">/v1/redteam/run</span>
+      </div>
+      <p>Run red team attack suite. Query: <code>include_mutations</code> (true|false).</p>
+    </div>
+
+    <h2 id="errors">Error Codes</h2>
+    <div style="font-family:JetBrains Mono,monospace;font-size:12px;line-height:2;color:#555;">
+      <div>401 — Invalid or missing API key</div>
+      <div>403 — Insufficient permissions</div>
+      <div>429 — Rate limit exceeded</div>
+      <div>500 — Internal server error</div>
+    </div>
+
+    <h2 id="sdk">SDK Quickstart</h2>
+    <p style="font-family:JetBrains Mono,monospace;font-size:10px;color:#444;">PYTHON</p>
+    <pre>import httpx
+
+response = httpx.post(
+    "https://kohnex.com/v1/threat/analyze",
+    headers={"Authorization": "Bearer YOUR_KEY"},
+    json={"prompt": "text"}
+)
+result = response.json()</pre>
+
+    <p style="font-family:JetBrains Mono,monospace;font-size:10px;color:#444;">JAVASCRIPT</p>
+    <pre>const r = await fetch('https://kohnex.com/v1/threat/analyze', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_KEY',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({prompt: 'text'})
+});</pre>
+  </main>
+</div>
+
+<div class="footer">
+  <div>
+    <a href="/">Kohnex</a>
+    <a href="/demo">Playground</a>
+    <a href="/pricing">Pricing</a>
+  </div>
+  <div>Alak by Kohnex © 2026</div>
+</div>
+
+<script>
+document.querySelectorAll('.copy-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const code = this.parentElement.textContent.replace('Copy','').trim();
+    navigator.clipboard.writeText(code);
+    this.textContent = 'copied';
+    setTimeout(() => this.textContent = 'copy', 1500);
+  });
+});
+</script>
+
+</body>
+</html>

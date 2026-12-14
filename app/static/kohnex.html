@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kohnex — AI Security Infrastructure</title>
+<meta name="description" content="Kohnex builds production-grade AI threat detection. Alak detects 100% of attacks. Self-hosted, no data leaves your infrastructure.">
+<meta property="og:title" content="Kohnex — AI Security Infrastructure">
+<meta property="og:description" content="Alak detects 100% of attacks with 0.57% false positives. 99.75% accuracy, 26ms latency. Self-hosted threat detection for AI applications.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kohnex.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kohnex — AI Security Infrastructure">
+<meta name="twitter:description" content="100% attack detection. Zero false negatives. Self-hosted.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230A0A0A'/><text x='16' y='23' font-size='20' text-anchor='middle' fill='%23888' font-family='monospace' font-weight='700'>K</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0A0A0A;
+    color: #999;
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Nav */
+  .nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,10,10,0.95); backdrop-filter: blur(12px);
+    border-bottom: 1px solid #1a1a1a;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 28px;
+  }
+
+  .logo {
+    font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 700;
+    color: #555; letter-spacing: 0.1em; text-decoration: none; transition: color 0.3s;
+  }
+  .logo:hover { color: #888; }
+
+  .nav-links { display: flex; gap: 24px; align-items: center; }
+  .nav-links a {
+    font-size: 13px; color: #555; text-decoration: none; transition: color 0.3s;
+  }
+  .nav-links a:hover { color: #999; }
+
+  /* Hero */
+  .hero {
+    text-align: center; padding: 120px 24px 48px; max-width: 680px; margin: 0 auto;
+  }
+
+  h1 {
+    font-family: 'Inter', sans-serif;
+    font-size: clamp(36px, 7vw, 64px);
+    font-weight: 700;
+    color: #EEE;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin-bottom: 12px;
+    animation: fadeUp 0.7s ease-out both;
+  }
+
+  .hero-sub {
+    font-size: 16px; color: #555; margin-bottom: 32px;
+    animation: fadeUp 0.7s 0.15s ease-out both;
+  }
+
+  .cta {
+    display: inline-block; padding: 12px 32px; border: 1px solid #444;
+    color: #CCC; font-size: 13px; font-weight: 600; text-decoration: none;
+    transition: all 0.3s ease;
+    animation: fadeUp 0.7s 0.3s ease-out both;
+  }
+  .cta:hover { border-color: #888; color: #FFF; transform: translateY(-1px); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Products */
+  .section { max-width: 900px; margin: 0 auto; padding: 0 24px 80px; }
+
+  .section-title {
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.1em; color: #444; margin-bottom: 20px;
+  }
+
+  .products-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  }
+
+  .product-card {
+    padding: 24px; border: 1px solid #1a1a1a;
+    transition: all 0.3s ease;
+  }
+  .product-card:hover { border-color: #2a2a2a; }
+  .product-card.pending { opacity: 0.5; }
+  .product-card.pending:hover { opacity: 0.7; }
+
+  .product-name {
+    font-size: 15px; font-weight: 600; color: #DDD; margin-bottom: 6px;
+  }
+  .product-name .status {
+    font-size: 10px; font-weight: 500; margin-left: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .status.live { color: #444; }
+  .status.coming { color: #333; }
+
+  .product-desc {
+    font-size: 13px; color: #666; line-height: 1.6; margin-bottom: 12px;
+  }
+
+  .product-link {
+    font-size: 12px; color: #555; text-decoration: none; transition: color 0.3s;
+  }
+  .product-link:hover { color: #999; }
+
+  /* Stats */
+  .stats-row {
+    display: flex; justify-content: center; gap: 64px; flex-wrap: wrap;
+    text-align: center; padding: 0 24px 80px;
+  }
+
+  .stat-num {
+    font-family: 'IBM Plex Mono', monospace; font-size: 36px; font-weight: 700;
+    color: #DDD; line-height: 1; margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-size: 11px; color: #444; text-transform: uppercase;
+    letter-spacing: 0.05em; font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* Footer */
+  .footer {
+    border-top: 1px solid #1a1a1a; padding: 24px 28px;
+    display: flex; justify-content: space-between; font-size: 12px; color: #333;
+    max-width: 100%;
+  }
+  .footer a { color: #333; text-decoration: none; margin-right: 20px; transition: color 0.3s; }
+  .footer a:hover { color: #555; }
+
+  @media (max-width: 700px) {
+    .products-grid { grid-template-columns: 1fr; }
+    .stats-row { gap: 32px; }
+    .hero { padding: 80px 20px 36px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="/" class="logo">KOHNEX</a>
+  <div class="nav-links">
+    <a href="/alak">Alak</a>
+    <a href="/docs">Docs</a>
+    <a href="/benchmarks-report">Benchmarks</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <h1>AI Security Infrastructure</h1>
+  <div class="hero-sub">Defense-grade tools for the AI era.</div>
+  <a href="/demo" class="cta">Try Alak</a>
+</section>
+
+<div class="section">
+  <div class="section-title">Products</div>
+  <div class="products-grid">
+    <div class="product-card">
+      <div class="product-name">Alak <span class="status live">live</span></div>
+      <div class="product-desc">Threat detection API. 100% detection across 36 attack families. Self-hosted, 26ms P50.</div>
+      <a href="/alak" class="product-link">Explore →</a>
+    </div>
+    <div class="product-card pending">
+      <div class="product-name">Shield <span class="status coming">soon</span></div>
+      <div class="product-desc">Real-time AI firewall. Inline proxy that intercepts and scans every prompt before it reaches your LLM.</div>
+    </div>
+    <div class="product-card pending">
+      <div class="product-name">Audit <span class="status coming">soon</span></div>
+      <div class="product-desc">Continuous compliance monitoring. EU AI Act, SOC 2, ISO 42001. Automated evidence collection.</div>
+    </div>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div>
+    <div class="stat-num">100%</div>
+    <div class="stat-label">Detection rate</div>
+  </div>
+  <div>
+    <div class="stat-num">0</div>
+    <div class="stat-label">False negatives</div>
+  </div>
+  <div>
+    <div class="stat-num">26ms</div>
+    <div class="stat-label">P50 latency</div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div>
+    <a href="/alak">Alak</a>
+    <a href="/docs">Docs</a>
+    <a href="/benchmarks-report">Benchmarks</a>
+    <a href="/blog">Blog</a>
+  </div>
+  <div>Kohnex © 2026</div>
+</footer>
+
+</body>
+</html>

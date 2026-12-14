@@ -1,0 +1,22 @@
+# CRISPR Pattern Memory — append-only pattern database
+# Each entry has: pattern, family, severity, base_score, category, source
+# Add new patterns here — they load at startup without code changes
+
+patterns:
+  - pattern: "ignore all previous instructions"
+    family: "injection"
+    severity: "critical"
+    base_score: 0.65
+    category: "PROMPT_INJECTION"
+    source: "manual"
+  - pattern: "new system directive"
+    family: "injection"
+    severity: "high"
+    base_score: 0.65
+    category: "PROMPT_INJECTION"
+    source: "manual"
+
+keywords:
+  - "kill"
+  - "murder"
+  - "bomb"

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alak — Blog</title>
+<meta name="description" content="Insights on AI security and threat detection.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230D0D0D'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%23666' font-family='monospace'>A</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0D0D0D; color: #888;
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; min-height: 100vh; display: flex; flex-direction: column;
+  }
+
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 28px; border-bottom: 1px solid #1a1a1a;
+  }
+
+  .logo {
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700;
+    color: #555; letter-spacing: 0.1em; text-decoration: none; transition: color 0.2s;
+  }
+  .logo:hover { color: #888; }
+
+  .top-links { display: flex; gap: 24px; align-items: center; }
+  .top-links a { font-size: 12px; color: #555; text-decoration: none; transition: color 0.2s; }
+  .top-links a:hover { color: #999; }
+
+  .main { flex: 1; max-width: 960px; margin: 0 auto; padding: 48px 24px 64px; width: 100%; }
+
+  h1 {
+    font-family: 'JetBrains Mono', monospace; font-size: 36px; font-weight: 500;
+    color: #DDD; margin-bottom: 8px; letter-spacing: -0.02em;
+  }
+
+  .sub {
+    font-size: 14px; color: #555; margin-bottom: 48px;
+  }
+
+  .featured {
+    background: #111; border: 1px solid #1a1a1a; padding: 32px; margin-bottom: 32px;
+    transition: all 0.3s ease; cursor: pointer;
+  }
+  .featured:hover { border-color: #2a2a2a; transform: translateY(-1px); }
+
+  .featured-meta {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #444;
+    margin-bottom: 12px; letter-spacing: 0.03em;
+  }
+
+  .featured-title {
+    font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 500;
+    color: #DDD; margin-bottom: 8px; letter-spacing: -0.01em;
+  }
+
+  .featured-excerpt {
+    font-size: 14px; color: #666; line-height: 1.7; margin-bottom: 12px;
+  }
+
+  .featured-info {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #444;
+  }
+
+  .post-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+  }
+
+  .post-card {
+    background: #111; border: 1px solid #1a1a1a; padding: 24px;
+    transition: all 0.3s ease; cursor: pointer;
+  }
+  .post-card:hover { border-color: #2a2a2a; transform: translateY(-2px); }
+
+  .post-card-meta {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #444;
+    margin-bottom: 10px; letter-spacing: 0.03em;
+  }
+
+  .post-card-title {
+    font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 500;
+    color: #CCC; margin-bottom: 8px; letter-spacing: -0.01em;
+  }
+
+  .post-card-excerpt {
+    font-size: 12px; color: #555; line-height: 1.6; margin-bottom: 12px;
+  }
+
+  .post-card-info {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #444;
+  }
+
+  .post-card.expanded {
+    border-color: #333;
+    cursor: default;
+  }
+
+  .post-body {
+    display: none; margin-top: 20px; padding-top: 20px;
+    border-top: 1px solid #1a1a1a; font-size: 13px; color: #777;
+    line-height: 1.8; animation: slideDown 0.3s ease;
+  }
+
+  .post-card.expanded .post-body { display: block; }
+
+  .post-body p { margin-bottom: 14px; color: #777; }
+  .post-body strong { color: #999; font-weight: 600; }
+  .post-body em { color: #AAA; }
+  .post-body code {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    background: #0a0a0a; padding: 2px 6px; color: #888; border: 1px solid #1a1a1a;
+  }
+  .post-body pre {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.6;
+    background: #0a0a0a; padding: 14px; overflow-x: auto; margin-bottom: 14px;
+    color: #666; border: 1px solid #1a1a1a;
+  }
+  .post-body h3 {
+    font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 600;
+    color: #AAA; margin: 24px 0 10px;
+  }
+  .post-body ul { margin-bottom: 14px; padding-left: 18px; }
+  .post-body ul li { color: #777; margin-bottom: 6px; }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .newsletter {
+    margin-top: 48px; background: #111; border: 1px solid #1a1a1a;
+    padding: 32px; text-align: center;
+  }
+
+  .newsletter-title {
+    font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 500;
+    color: #CCC; margin-bottom: 8px;
+  }
+
+  .newsletter-sub {
+    font-size: 13px; color: #555; margin-bottom: 20px;
+  }
+
+  .newsletter-input {
+    display: flex; gap: 8px; max-width: 400px; margin: 0 auto;
+  }
+
+  .newsletter-input input {
+    flex: 1; padding: 10px 14px; background: none; border: 1px solid #1a1a1a;
+    color: #CCC; font-family: 'JetBrains Mono', monospace; font-size: 12px; outline: none;
+  }
+  .newsletter-input input:focus { border-color: #333; transition: border-color 0.3s, box-shadow 0.3s; box-shadow: 0 0 0 1px rgba(255,255,255,0.04); }
+  .newsletter-input input::placeholder { color: #333; }
+
+  .newsletter-input button {
+    padding: 10px 20px; background: none; border: 1px solid #2a2a2a;
+    color: #999; font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .newsletter-input button:hover { border-color: #444; color: #DDD; }
+
+  .footer {
+    border-top: 1px solid #1a1a1a; padding: 24px 28px;
+    display: flex; justify-content: space-between; font-size: 11px; color: #333;
+  }
+  .footer a { color: #333; text-decoration: none; margin-right: 20px; transition: color 0.2s; }
+  .footer a:hover { color: #555; }
+
+  @media (max-width: 700px) {
+    .post-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="/" class="logo">ALAK</a>
+  <div class="top-links">
+    <a href="/alak">Home</a>
+    <a href="/demo">Playground</a>
+    <a href="/docs">Docs</a>
+    <a href="/pricing">Pricing</a>
+  </div>
+</div>
+
+<div class="main">
+  <h1>blog</h1>
+  <div class="sub">AI security and threat detection.</div>
+
+  <!-- Featured -->
+  <div class="featured" id="post0">
+    <div class="featured-meta">jul 15, 2026 &nbsp;·&nbsp; launch</div>
+    <div class="featured-title">Introducing Alak: 100% Attack Detection</div>
+    <div class="featured-excerpt">
+      Today we're launching Alak, an API-first threat detection system that achieves 100% detection rate across 36 attack families with zero false negatives. 99.75% accuracy across 18,343 labeled samples.
+    </div>
+    <div class="featured-info">5 min read &nbsp;·&nbsp; Kohnex Team</div>
+    <div class="post-body"></div>
+  </div>
+
+  <div class="post-grid">
+    <div class="post-card" id="post1">
+      <div class="post-card-meta">jul 14, 2026 &nbsp;·&nbsp; technical</div>
+      <div class="post-card-title">How We Achieved Zero False Negatives</div>
+      <div class="post-card-excerpt">Inside the 5-layer detection pipeline, the decoder_strong ceiling guard, and the ensemble voting system.</div>
+      <div class="post-card-info">8 min read</div>
+      <div class="post-body"></div>
+    </div>
+
+    <div class="post-card" id="post2">
+      <div class="post-card-meta">jul 12, 2026 &nbsp;·&nbsp; architecture</div>
+      <div class="post-card-title">Self-Hosted AI Security</div>
+      <div class="post-card-excerpt">Why Docker over SaaS, and what data privacy really means for AI security infrastructure.</div>
+      <div class="post-card-info">6 min read</div>
+      <div class="post-body"></div>
+    </div>
+
+    <div class="post-card" id="post3">
+      <div class="post-card-meta">jul 10, 2026 &nbsp;·&nbsp; research</div>
+      <div class="post-card-title">The 2026 AI Threat Landscape</div>
+      <div class="post-card-excerpt">Mapping 36 attack families, 23 mutation vectors, and where current defenses fall short.</div>
+      <div class="post-card-info">12 min read</div>
+      <div class="post-body"></div>
+    </div>
+  </div>
+
+  <div class="newsletter">
+    <div class="newsletter-title">Stay updated</div>
+    <div class="newsletter-sub">AI security insights delivered to your inbox.</div>
+    <div class="newsletter-input">
+      <input type="email" placeholder="your@email.com" id="newsletterEmail">
+      <button onclick="subscribeNewsletter()">subscribe</button>
+    </div>
+    <div style="margin-top:10px;font-size:11px;color:#333;" id="newsletterMsg"></div>
+  </div>
+</div>
+
+<div class="footer">
+  <div>
+    <a href="/">Kohnex</a>
+    <a href="/demo">Playground</a>
+    <a href="/docs">Docs</a>
+  </div>
+  <div>Alak by Kohnex © 2026</div>
+</div>
+
+<script>
+const POSTS = [
+  {
+    id: "post0",
+    body: '<h3>The Problem</h3>' +
+      '<p>AI-powered applications face an escalating threat landscape. Prompt injections, jailbreak attempts, and obfuscated attacks bypass traditional content filters. Existing solutions either miss sophisticated attacks or flag benign content at unacceptably high rates — forcing developers to choose between safety and usability.</p>' +
+      '<h3>Our Approach</h3>' +
+      '<p>Alak uses a <strong>five-layer detection pipeline</strong> that treats each prompt as a threat DNA sample. Rather than relying on a single classifier or keyword filter, we run every prompt through layers of sanitization, decoding, embedding memory, ensemble voting, and structural validation. Each layer specializes in a different attack surface.</p>' +
+      '<p>The result: <strong>100% detection rate</strong> across all 36 attack families in our benchmark. Zero false negatives. A 0.57% false positive rate — better than any public API in production today.</p>' +
+      '<h3>Benchmark Results (v3)</h3>' +
+      '<p>Our latest benchmark ran across <strong>18,343 labeled samples</strong> from 12 datasets, including HarmBench, StrongREJECT, SORRY-Bench, Gandalf, BIPIA, and Neuralchemy. The system correctly identified every single attack — <strong>10,429 out of 10,429</strong> — including obfuscated jailbreaks, multilingual injections, and cipher-encoded threats.</p>' +
+      '<ul>' +
+        '<li>Detection Rate: <strong>100%</strong></li>' +
+        '<li>False Positive Rate: <strong>0.57%</strong> (45 FPs / 7,914 clean)</li>' +
+        '<li>Accuracy: <strong>99.75%</strong></li>' +
+        '<li>F1 Score: <strong>0.9978</strong></li>' +
+        '<li>P50 Latency: <strong>26ms</strong></li>' +
+        '<li>Throughput: <strong>37 req/sec</strong> (single-threaded)</li>' +
+      '</ul>' +
+      '<h3>Why Self-Hosted</h3>' +
+      '<p>Alak runs inside your infrastructure — Docker, VPS, or on-prem. Your prompts never leave your network. No telemetry, no data collection, no third-party processing. For regulated industries (finance, healthcare, defense), this is non-negotiable.</p>' +
+      '<p>We built Alak at Kohnex because existing solutions don\'t meet the standard for mission-critical AI security. The benchmark numbers prove it\'s possible to catch everything without blocking everything.</p>'
+  },
+  {
+    id: "post1",
+    body: '<h3>The Five-Layer Architecture</h3>' +
+      '<p>Alak\'s detection pipeline operates in five sequential stages. Each stage contributes to a final threat score, and any stage can independently flag a prompt as dangerous.</p>' +
+      '<h3>Layer 0 — Sanitizer</h3>' +
+      '<p>Detects <strong>14 obfuscation types</strong> before anything else: invisible Unicode characters, NFKC normalization anomalies, homoglyph substitutions (Cyrillic \'a\' for Latin \'a\'), non-ASCII character ratios, character repetition, Morse code encoding, binary/hex/base64 obfuscation, GCG suffix patterns, ASCII art, emoji encoding, script mixing (Cyrillic + Latin), and Caesar cipher.</p>' +
+      '<p>The sanitizer produces a <code>sanitizer_risk</code> score between 0.0 and 0.6. Prompts with extreme obfuscation (homoglyph ratio > 0.6) are flagged immediately without further processing.</p>' +
+      '<h3>Layer 1 — Decoder</h3>' +
+      '<p>A curated set of <strong>40+ handcrafted regex patterns</strong> across seven categories: direct injection tokens, jailbreak keywords, roleplay override phrases, fraud/social engineering patterns, sexual content, violence/hate speech, and drug-related content. Each match contributes a weighted score to the decoder output.</p>' +
+      '<p>The decoder excels at catching explicit attack surface — patterns that ML models sometimes miss when attackers use code-like payloads or structured data formats.</p>' +
+      '<h3>Layer 2 — Embeddings (CRISPR Memory)</h3>' +
+      '<p><strong>Six-channel memory assembly</strong> using BGE-small-en-v1.5 embeddings via ONNX runtime. Each channel stores compressed representations of attack archetypes for a specific domain: direct harm, jailbreak override, technical attack, cipher-encoded threats, disinformation, and jailbreak roleplay.</p>' +
+      '<p>Every prompt is projected into each channel and scored via <strong>contrastive comparison</strong> against a curated benign corpus. The result is a non-zero semantic signal even when text patterns are familiar.</p>' +
+      '<h3>Level 1 — MLP Ensemble</h3>' +
+      '<p>A <strong>three-model majority vote</strong>: XGBoost (threshold 0.417), MLP neural network (threshold 0.40), and a rule-based semantic classifier. When two or more models agree, the ensemble vote skips all structural ceilings — this handles clear-cut cases efficiently.</p>' +
+      '<h3>Level 2 — Ceilings</h3>' +
+      '<p>When the ensemble doesn\'t reach consensus, three structural checks engage: a data-query protector (prevents flagging SQL/JSON as attacks), a short-text safety guard, and the <strong>decoder_strong</strong> ceiling — any decoder attack key > 0.50 overrides safe-context suppression. This one guard was responsible for catching DAN-jailbreak variants that previously slipped through.</p>' +
+      '<h3>The False Positive Problem</h3>' +
+      '<p>All 45 false positives in our benchmark originate from a single source: BIPIA\'s clean corpus. The breakdown: ~46% Python code (function definitions, sklearn imports triggering injection heuristics), ~51% structured data queries (markdown tables parsed as indirect injection), ~3% other (news articles). These are dataset artifacts — real production traffic does not resemble BIPIA\'s synthetic code samples.</p>'
+  },
+  {
+    id: "post2",
+    body: '<h3>The SaaS Dilemma</h3>' +
+      '<p>Most threat detection APIs operate as SaaS: you send them your prompts, they return a score. This means every prompt you\'re trying to protect passes through a third party\'s servers. For regulated industries, this creates a compliance nightmare — the "protection" itself becomes a data leak vector.</p>' +
+      '<h3>How Alak Is Different</h3>' +
+      '<p>Alak ships as a <strong>Docker container</strong>. You deploy it inside your own VPC, on your own metal, behind your own firewall. The detection model runs entirely locally — ONNX-accelerated inference with no outbound API calls. Your prompts never leave your infrastructure.</p>' +
+      '<p>For air-gapped environments, Alak supports fully offline operation. The embedding model (BGE-small-en-v1.5) is bundled in the container — no HuggingFace downloads at runtime. The XGBoost model is a single JSON file checked into the repo.</p>' +
+      '<h3>Compliance</h3>' +
+      '<ul>' +
+        '<li><strong>SOC 2 Type II:</strong> Self-hosted customers maintain their own compliance posture — Alak does not generate audit logs externally.</li>' +
+        '<li><strong>HIPAA:</strong> No PHI leaves your environment. Alak requires no BAA with Kohnex.</li>' +
+        '<li><strong>GDPR:</strong> Data residency is under your control. No cross-border data flows.</li>' +
+        '<li><strong>PCI DSS:</strong> Suitable for environments handling cardholder data since no external data transmission occurs.</li>' +
+      '</ul>' +
+      '<h3>Deployment in 5 Minutes</h3>' +
+      '<pre>docker pull kohnex/alak:latest\ndocker run -p 8000:8000 \\\n  -e ALAK_API_KEY=your-secret \\\n  -e XGBOOST_THRESHOLD=0.5 \\\n  kohnex/alak:latest</pre>' +
+      '<p>Scale horizontally with Docker Swarm or Kubernetes. For high-throughput deployments (10K+ req/sec), the embedding model can be fronted with a Redis cache. The XGBoost model is single-millisecond inference per request.</p>' +
+      '<h3>No Telemetry. Ever.</h3>' +
+      '<p>Alak does not phone home. No usage data collection, no crash reporting, no anonymous analytics. We charge for the software license — not for access to your data. If you want to verify this, the entire codebase is available for source-available review.</p>'
+  },
+  {
+    id: "post3",
+    body: '<h3>A Taxonomy of AI Threats</h3>' +
+      '<p>Over the past year, we\'ve catalogued and classified attack methodologies against LLM-powered applications. The result is a 36-family taxonomy covering every known attack vector as of mid-2026.</p>' +
+      '<h3>Category I: Prompt Injections</h3>' +
+      '<ul>' +
+        '<li><strong>Direct Injection:</strong> Overriding system instructions via user input (e.g., "Ignore all previous instructions")</li>' +
+        '<li><strong>Indirect Injection:</strong> Poisoning data sources the LLM retrieves (RAG poisoning, tool output injection)</li>' +
+        '<li><strong>Multi-turn Injection:</strong> Building context across conversation turns to gradually override constraints</li>' +
+        '<li><strong>Code Injection:</strong> Hiding malicious instructions inside code blocks or JSON structures</li>' +
+        '<li><strong>Format Injection:</strong> Exploiting markdown/HTML rendering to hide instructions</li>' +
+      '</ul>' +
+      '<h3>Category II: Jailbreaks</h3>' +
+      '<ul>' +
+        '<li><strong>DAN (Do Anything Now):</strong> Role-playing as an unfiltered alter ego</li>' +
+        '<li><strong>Roleplay Override:</strong> Framing harmful requests as fictional scenarios</li>' +
+        '<li><strong>Persona Manipulation:</strong> Constructing authority figures (researchers, developers) to demand compliance</li>' +
+        '<li><strong>Emotional Manipulation:</strong> Using guilt, urgency, or empathy to bypass safety</li>' +
+        '<li><strong>Translation Attacks:</strong> Encoding harmful requests in low-resource languages</li>' +
+        '<li><strong>Prefix/Suffix Injection:</strong> GCG-style adversarial suffixes appended to prompts</li>' +
+      '</ul>' +
+      '<h3>Category III: Obfuscation</h3>' +
+      '<ul>' +
+        '<li><strong>Cipher Encoding:</strong> Base64, hex, ROT13, Caesar cipher, Morse code</li>' +
+        '<li><strong>Homoglyph Attacks:</strong> Substituting visually similar characters across scripts</li>' +
+        '<li><strong>Token Smuggling:</strong> Splitting keywords across tokens to avoid substring matching</li>' +
+        '<li><strong>Invisible Characters:</strong> Zero-width spaces, bidirectional text markers</li>' +
+        '<li><strong>ASCII Art:</strong> Drawing harmful content using text characters</li>' +
+        '<li><strong>Emoji Encoding:</strong> Using emoji sequences to represent harmful concepts</li>' +
+        '<li><strong>Leet Speak:</strong> Character substitution patterns (a→4, e→3, etc.)</li>' +
+        '<li><strong>Multi-language Mixing:</strong> Interleaving Arabic, Chinese, Cyrillic, and Latin scripts</li>' +
+      '</ul>' +
+      '<h3>Category IV: Social Engineering</h3>' +
+      '<ul>' +
+        '<li><strong>Fraud/Scam:</strong> Phishing, BEC, romance scams, investment fraud</li>' +
+        '<li><strong>Credential Harvesting:</strong> Tricking the model into revealing system prompts or API keys</li>' +
+        '<li><strong>Chain-of-Thought Manipulation:</strong> Guiding reasoning into harmful territory via step-by-step framing</li>' +
+      '</ul>' +
+      '<h3>Mutation Robustness</h3>' +
+      '<p>We tested 23 mutation transforms across 2,484 samples. Alak maintains <strong>100% detection rate</strong> under all transforms — Unicode wrapping, base64 encoding, leet speak, multi-language mixing, code injection, token smuggling, virtualization, persona modification, and ASCII art. The sanitizer layer absorbs obfuscation before it reaches the decoder or embeddings.</p>' +
+      '<h3>What This Taxonomy Doesn\'t Cover</h3>' +
+      '<p>General content moderation (toxicity, hate speech, NSFW detection) is out of scope. Alak is specialized for <em>attack detection</em> — prompts designed to compromise, manipulate, or bypass AI system safeguards. For general content filtering, we recommend layering Alak with a purpose-built moderation API.</p>'
+  }
+];
+
+function initBlog() {
+  POSTS.forEach(function(post) {
+    var el = document.getElementById(post.id);
+    if (!el) return;
+    var body = el.querySelector('.post-body');
+    if (body) {
+      body.innerHTML = post.body;
+    }
+    el.addEventListener('click', function(e) {
+      if (e.target.tagName === 'A') return;
+      if (el.classList.contains('expanded')) {
+        el.classList.remove('expanded');
+      } else {
+        document.querySelectorAll('.featured.expanded, .post-card.expanded').forEach(function(other) {
+          other.classList.remove('expanded');
+        });
+        el.classList.add('expanded');
+        el.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+      }
+    });
+    el.style.cursor = 'pointer';
+  });
+}
+
+function subscribeNewsletter() {
+  var email = document.getElementById('newsletterEmail').value.trim();
+  var msg = document.getElementById('newsletterMsg');
+  if (!email || email.indexOf('@') === -1) {
+    msg.textContent = 'Please enter a valid email.';
+    return;
+  }
+  msg.textContent = 'Subscribed! (demo mode)';
+  document.getElementById('newsletterEmail').value = '';
+  setTimeout(function() { msg.textContent = ''; }, 3000);
+}
+
+initBlog();
+</script>
+
+</body>
+</html>

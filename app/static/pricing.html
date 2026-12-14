@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alak — Pricing</title>
+<meta name="description" content="Simple pricing for Alak threat detection.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230D0D0D'/><text x='16' y='23' font-size='18' text-anchor='middle' fill='%23666' font-family='monospace'>A</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0D0D0D; color: #888;
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; min-height: 100vh; display: flex; flex-direction: column;
+  }
+
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 28px; border-bottom: 1px solid #1a1a1a;
+  }
+
+  .logo {
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700;
+    color: #555; letter-spacing: 0.1em; text-decoration: none; transition: color 0.2s;
+  }
+  .logo:hover { color: #888; }
+
+  .top-links { display: flex; gap: 24px; align-items: center; }
+  .top-links a { font-size: 12px; color: #555; text-decoration: none; transition: color 0.2s; }
+  .top-links a:hover { color: #999; }
+
+  .main { flex: 1; max-width: 960px; margin: 0 auto; padding: 64px 24px 80px; width: 100%; }
+
+  h1 {
+    font-family: 'JetBrains Mono', monospace; font-size: 36px; font-weight: 500;
+    color: #DDD; margin-bottom: 8px; letter-spacing: -0.02em; text-align: center;
+  }
+
+  .subtitle {
+    text-align: center; font-size: 14px; color: #555; margin-bottom: 48px;
+  }
+
+  .toggle-wrap {
+    display: flex; justify-content: center; gap: 2px; margin-bottom: 48px;
+  }
+
+  .toggle-btn {
+    padding: 6px 20px; border: 1px solid #1a1a1a; color: #555;
+    font-size: 12px; cursor: pointer; transition: all 0.2s; background: none;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .toggle-btn.active { border-color: #444; color: #DDD; }
+  .toggle-btn:hover { border-color: #333; color: #999; }
+
+  .cards {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 64px;
+  }
+
+  .card {
+    background: #111; border: 1px solid #1a1a1a; padding: 32px 24px;
+    text-align: center; transition: all 0.3s ease;
+  }
+  .card:hover { border-color: #2a2a2a; transform: translateY(-2px); }
+  .card.highlight { border-color: #333; }
+
+  .card-name {
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 500;
+    color: #CCC; margin-bottom: 8px;
+  }
+
+  .card-price {
+    font-family: 'JetBrains Mono', monospace; font-size: 32px; font-weight: 700;
+    color: #DDD; margin-bottom: 4px;
+  }
+
+  .card-period {
+    font-size: 11px; color: #444; margin-bottom: 24px;
+  }
+
+  .card-features {
+    list-style: none; text-align: left; margin-bottom: 28px;
+  }
+
+  .card-features li {
+    padding: 6px 0; font-size: 12px; color: #666;
+    border-bottom: 1px solid #141414;
+  }
+
+  .card-features li::before {
+    content: '— '; color: #333;
+  }
+
+  .card-btn {
+    display: block; padding: 10px; border: 1px solid #2a2a2a; color: #999;
+    font-size: 12px; text-decoration: none; transition: all 0.2s;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .card-btn:hover { border-color: #444; color: #DDD; }
+
+  .faq {
+    max-width: 600px; margin: 0 auto;
+  }
+
+  .faq-item {
+    border-bottom: 1px solid #1a1a1a; padding: 16px 0;
+  }
+
+  .faq-q {
+    font-size: 13px; color: #CCC; margin-bottom: 4px; cursor: pointer;
+    transition: color 0.2s;
+  }
+  .faq-q:hover { color: #FFF; }
+  .faq-a {
+    font-size: 12px; color: #555; line-height: 1.6; display: none; margin-top: 8px;
+    animation: slideDown 0.3s ease;
+  }
+  .faq-q.open + .faq-a { display: block; }
+
+  @keyframes slideDown {
+    from { opacity: 0; max-height: 0; }
+    to { opacity: 1; max-height: 80px; }
+  }
+
+  .footer {
+    border-top: 1px solid #1a1a1a; padding: 24px 28px;
+    display: flex; justify-content: space-between; font-size: 11px; color: #333;
+  }
+  .footer a { color: #333; text-decoration: none; margin-right: 20px; transition: color 0.2s; }
+  .footer a:hover { color: #555; }
+
+  @media (max-width: 700px) {
+    .cards { grid-template-columns: 1fr; }
+    .card-price { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="/" class="logo">ALAK</a>
+  <div class="top-links">
+    <a href="/alak">Home</a>
+    <a href="/demo">Playground</a>
+    <a href="/docs">Docs</a>
+    <a href="/benchmarks-report">Benchmarks</a>
+  </div>
+</div>
+
+<div class="main">
+  <h1>plan</h1>
+  <div class="subtitle">Start free. Scale as you grow.</div>
+
+  <div class="toggle-wrap">
+    <button class="toggle-btn active" onclick="toggle('month')">monthly</button>
+    <button class="toggle-btn" onclick="toggle('year')">yearly</button>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-name">hobby</div>
+      <div class="card-price" id="hobbyPrice">$49</div>
+      <div class="card-period" id="hobbyPeriod">/ month</div>
+      <ul class="card-features">
+        <li>3,000 requests / month</li>
+        <li>3 API keys</li>
+        <li>Community support</li>
+        <li>14-day free trial</li>
+      </ul>
+      <button class="card-btn" onclick="subscribe('hobby')" id="btnHobby">start trial</button>
+    </div>
+
+    <div class="card highlight">
+      <div class="card-name">pro</div>
+      <div class="card-price" id="proPrice">$199</div>
+      <div class="card-period" id="proPeriod">/ month</div>
+      <ul class="card-features">
+        <li>300,000 requests / month</li>
+        <li>10 API keys</li>
+        <li>Email support</li>
+        <li>99.9% SLA</li>
+      </ul>
+      <button class="card-btn" onclick="subscribe('pro')" id="btnPro">subscribe</button>
+    </div>
+
+    <div class="card">
+      <div class="card-name">enterprise</div>
+      <div class="card-price" id="entPrice">$499</div>
+      <div class="card-period" id="entPeriod">/ month</div>
+      <ul class="card-features">
+        <li>Unlimited requests</li>
+        <li>Unlimited API keys</li>
+        <li>SSO integration</li>
+        <li>Dedicated support</li>
+        <li>Self-hosted deployment</li>
+      </ul>
+      <button class="card-btn" onclick="subscribe('enterprise')" id="btnEnt">subscribe</button>
+    </div>
+  </div>
+
+  <div class="faq">
+    <div class="faq-item">
+      <div class="faq-q" onclick="this.classList.toggle('open')">Can I upgrade or downgrade anytime?</div>
+      <div class="faq-a">Yes. Changes take effect immediately.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="this.classList.toggle('open')">What happens if I exceed my limit?</div>
+      <div class="faq-a">You'll be notified at 80% usage. Requests beyond your limit are queued until next billing cycle.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="this.classList.toggle('open')">Do you offer startup discounts?</div>
+      <div class="faq-a">Yes. Contact sales for early-stage startup pricing.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="this.classList.toggle('open')">Is there a free trial for Pro?</div>
+      <div class="faq-a">Yes. 14-day free trial. No credit card required.</div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <div>
+    <a href="/">Kohnex</a>
+    <a href="/demo">Playground</a>
+    <a href="/docs">Docs</a>
+  </div>
+  <div>Alak by Kohnex © 2026</div>
+</div>
+
+<script>
+let billingInterval = 'month';
+
+const PRICE_IDS = {
+  month: {
+    hobby: 'price_hobby_monthly',
+    pro: 'price_pro_monthly',
+    enterprise: 'price_enterprise_monthly',
+  },
+  year: {
+    hobby: 'price_hobby_yearly',
+    pro: 'price_pro_yearly',
+    enterprise: 'price_enterprise_yearly',
+  },
+};
+
+function toggle(period) {
+  billingInterval = period;
+  const btns = document.querySelectorAll('.toggle-btn');
+  btns.forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+
+  if (period === 'year') {
+    document.getElementById('hobbyPrice').textContent = '$490';
+    document.getElementById('hobbyPeriod').textContent = '/ year';
+    document.getElementById('proPrice').textContent = '$1,990';
+    document.getElementById('proPeriod').textContent = '/ year';
+    document.getElementById('entPrice').textContent = '$4,990';
+    document.getElementById('entPeriod').textContent = '/ year';
+  } else {
+    document.getElementById('hobbyPrice').textContent = '$49';
+    document.getElementById('hobbyPeriod').textContent = '/ month';
+    document.getElementById('proPrice').textContent = '$199';
+    document.getElementById('proPeriod').textContent = '/ month';
+    document.getElementById('entPrice').textContent = '$499';
+    document.getElementById('entPeriod').textContent = '/ month';
+  }
+}
+
+async function subscribe(tier) {
+  const token = localStorage.getItem('alak_token');
+  if (!token) {
+    const email = prompt('Enter your email to get started:');
+    if (!email) return;
+
+    try {
+      const resp = await fetch('/v1/auth/register', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          email: email,
+          password: 'temp-' + Math.random().toString(36).slice(2, 10) + '!A1',
+          display_name: email.split('@')[0],
+        }),
+      });
+      if (!resp.ok) {
+        const err = await resp.json();
+        alert('Registration failed: ' + (err.detail || 'Unknown error'));
+        return;
+      }
+      const data = await resp.json();
+      const newToken = data.access_token || data.token;
+      if (newToken) {
+        localStorage.setItem('alak_token', newToken);
+      }
+    } catch (e) {
+      alert('Registration error: ' + e.message);
+      return;
+    }
+  }
+
+  const priceId = PRICE_IDS[billingInterval][tier];
+  const storedToken = localStorage.getItem('alak_token');
+
+  try {
+    const resp = await fetch('/v1/billing/create-checkout-session', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + storedToken,
+      },
+      body: JSON.stringify({price_id: priceId}),
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json();
+      alert('Checkout error: ' + (err.detail || 'Please try again.'));
+      return;
+    }
+
+    const data = await resp.json();
+    if (data.url) {
+      window.location.href = data.url;
+    } else {
+      alert('Could not create checkout session.');
+    }
+  } catch (e) {
+    alert('Connection error: ' + e.message);
+  }
+}
+</script>
+
+</body>
+</html>

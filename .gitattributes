@@ -1,0 +1,33 @@
+# Normalize line endings in the repository to LF.
+* text=auto eol=lf
+
+# Windows launchers keep CRLF.
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Explicit text types
+*.py   text
+*.toml text
+*.md   text
+*.yml  text
+*.yaml text
+*.json text
+*.sql  text
+*.ts   text
+*.js   text
+*.css  text
+*.html text
+*.txt  text
+
+# Binary types
+*.png  binary
+*.jpg  binary
+*.ico  binary
+*.onnx binary
+*.safetensors binary
+*.npz  binary
+*.npy  binary
+*.db   binary
+*.zip  binary
+*.gz   binary

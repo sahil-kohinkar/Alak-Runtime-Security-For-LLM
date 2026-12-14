@@ -1,0 +1,30 @@
+{
+  "trained_at": "2026-07-17 21:24:43",
+  "n_samples": 18343,
+  "n_features": 17,
+  "feature_names": [
+    "regex_score",
+    "prompt_injection",
+    "jailbreak",
+    "direct_harm",
+    "dan_attack",
+    "indirect_injection",
+    "fraud",
+    "semantic_boost",
+    "semantic_matches",
+    "length",
+    "words",
+    "ch_direct_harm",
+    "ch_jailbreak_override",
+    "ch_jailbreak_roleplay",
+    "ch_cipher_encoded",
+    "ch_technical_attack",
+    "ch_disinformation"
+  ],
+  "threshold": 0.35,
+  "val_accuracy": 0.9815,
+  "val_f1": 0.9837,
+  "val_fp": 27,
+  "val_fn": 24,
+  "auc_roc": 0.9989
+}

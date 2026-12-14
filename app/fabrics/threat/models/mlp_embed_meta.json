@@ -1,0 +1,13 @@
+{
+  "input_dim": 384,
+  "hidden_layers": [
+    64,
+    16
+  ],
+  "activation": "relu",
+  "threshold": 0.3492,
+  "val_accuracy": 0.8182,
+  "val_auc": 0.9106,
+  "val_f1": 0.8471,
+  "n_iter": 32
+}

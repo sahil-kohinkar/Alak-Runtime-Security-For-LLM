@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.git/
+.venv/
+.env
+.env.prod
+*.db
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+node_modules/
+app/fabrics/threat/dna/models/hf_model/
+app/fabrics/threat/dna/models/merged_model/

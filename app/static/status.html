@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Alak — System Status</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.status-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:24px}
+.status-card{background:#171717;border:1px solid #272727;border-radius:4px;padding:16px}
+.status-card h3{font-size:13px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.status-card .detail{font-size:11px;color:#5A5A5A;line-height:1.6}
+.status-card .timestamp{font-size:10px;color:#5A5A5A;margin-top:8px}
+.pulse{animation:pulse 2s infinite}
+@keyframes pulse{0%{opacity:1}50%{opacity:0.5}100%{opacity:1}}
+.latency-bar{height:4px;background:#1F1F1F;border-radius:2px;margin-top:6px;overflow:hidden}
+.latency-fill{height:100%;border-radius:2px;transition:width 0.5s}
+.uptime{font-size:24px;font-weight:800}
+</style>
+</head>
+<body>
+<div class="header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="logo">ALAK</div><span style="color:#999;font-size:12px">System Status</span>
+  </div>
+  <div class="nav">
+    <a href="/dashboard">Decisions</a>
+    <a href="/analytics">Analytics</a>
+    <a href="/invariants">Invariants</a>
+    <a href="/dhumavati">Failure Oracle</a>
+    <a href="/docs">Docs</a>
+    <a href="/demo">Playground</a>
+    <a href="/pricing">Pricing</a>
+    <a href="/status" class="active">Status</a>
+  </div>
+</div>
+<div class="container" id="app">
+  <div class="empty">Checking system status...</div>
+</div>
+<script src="/static/app.js"></script>
+<script>
+var fabrics = [
+  {id:"trust",name:"Trust Fabric",desc:"Feedback engine, versioning, cold start, trust ledger"},
+  {id:"knowledge",name:"Knowledge Fabric",desc:"Graph, ingestion, influences, decay, counterfactuals"},
+  {id:"model",name:"Model Fabric",desc:"Tiered router, drift detection, senate consensus"},
+  {id:"threat",name:"Threat Fabric",desc:"Threat DNA v3, 6-layer jailbreak detection pipeline"},
+  {id:"oracle",name:"Oracle Fabric",desc:"Beamforming fusion, decision orchestration, policy engine"},
+];
+async function load() {
+  var html = '<div style="display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap">'+
+    '<div class="stat"><div class="num" id="uptimeNum">...</div><div class="lbl">Uptime</div></div>'+
+    '<div class="stat"><div class="num" id="routesNum">...</div><div class="lbl">API Routes</div></div>'+
+    '<div class="stat"><div class="num" id="version">...</div><div class="lbl">Version</div></div>'+
+    '</div>';
+  html += '<div class="status-grid" id="fabricGrid">';
+  for (var i=0;i<fabrics.length;i++) {
+    html += '<div class="status-card" id="fabric_'+fabrics[i].id+'"><h3><span class="status-dot status-warn pulse" id="dot_'+fabrics[i].id+'"></span>'+fabrics[i].name+'</h3><div class="detail">'+fabrics[i].desc+'</div><div class="timestamp">Checking...</div><div class="latency-bar" style="display:none" id="latbar_'+fabrics[i].id+'"><div class="latency-fill" style="width:0%;background:#B9FF66" id="latfill_'+fabrics[i].id+'"></div></div></div>';
+  }
+  html += '</div>';
+  html += '<div class="status-card"><h3>API Endpoint Latency</h3><div id="latencyTable">Loading...</div></div>';
+  document.getElementById('app').innerHTML = html;
+  checkFabrics();
+  checkLatency();
+  getUptime();
+}
+async function checkFabrics() {
+  try {
+    var r = await fetch('/health');
+    var data = await r.json();
+    document.getElementById('version').textContent = 'v0.2.0';
+    if (data.fabrics) {
+      for (var k in data.fabrics) {
+        var status = data.fabrics[k];
+        var dot = document.getElementById('dot_'+k);
+        if (dot) {
+          dot.className = 'status-dot ' + (status === 'online' ? 'status-ok' : status === 'degraded' ? 'status-warn' : 'status-err');
+          if (status === 'online') dot.classList.remove('pulse');
+        }
+        var card = document.getElementById('fabric_'+k);
+        if (card) {
+          card.querySelector('.timestamp').textContent = 'Status: ' + status;
+        }
+      }
+    }
+    if (data.routes_count) { document.getElementById('routesNum').textContent = data.routes_count; }
+  } catch(e) {
+    document.getElementById('fabricGrid').innerHTML = '<div class="status-card"><h3 style="color:#FF3B4E">Failed to reach API</h3><div class="detail">'+e.message+'</div></div>';
+  }
+}
+async function checkLatency() {
+  var endpoints = ['/health', '/v1/cost/stats', '/v1/feedback/stats'];
+  var html = '<table><tr><th>ENDPOINT</th><th>STATUS</th><th>LATENCY</th></tr>';
+  for (var i=0;i<endpoints.length;i++) {
+    try {
+      var start = performance.now();
+      var r = await fetch(endpoints[i], {headers:{Authorization:'Bearer '+getToken()}});
+      var ms = Math.round(performance.now() - start);
+      html += '<tr><td style="color:#999"><code>'+endpoints[i]+'</code></td><td><span class="status-dot '+(r.ok?'status-ok':'status-err')+'" style="vertical-align:middle"></span>'+(r.ok?'OK':'ERR')+'</td><td>'+(r.ok?ms+'ms':'-')+'</td></tr>';
+    } catch(e) {
+      html += '<tr><td style="color:#999"><code>'+endpoints[i]+'</code></td><td><span class="status-dot status-err"></span>ERR</td><td>-</td></tr>';
+    }
+  }
+  html += '</table>';
+  document.getElementById('latencyTable').innerHTML = html;
+}
+async function getUptime() {
+  try {
+    var r = await fetch('/health');
+    if (r.ok) { document.getElementById('uptimeNum').textContent = 'OK'; }
+  } catch(e) { document.getElementById('uptimeNum').textContent = 'ERR'; }
+}
+load();
+</script>
+</body>
+</html>
