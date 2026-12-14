@@ -42,17 +42,13 @@ class TestBilling:
         body = CheckoutSessionRequest(price_id="price_pro_xxx")
         req = MagicMock(spec=Request)
         db_result = MagicMock()
-        db_result.scalar_one_or_none.return_value = MagicMock(
-            stripe_customer_id="cus_existing"
-        )
+        db_result.scalar_one_or_none.return_value = MagicMock(stripe_customer_id="cus_existing")
         db = AsyncMock()
         db.execute.return_value = db_result
         auth = MagicMock(tenant_id="tenant-1", email="test@example.com")
 
         stripe_mock = MagicMock()
-        stripe_session = MagicMock(
-            url="https://checkout.stripe.com/test", id="cs_test_123"
-        )
+        stripe_session = MagicMock(url="https://checkout.stripe.com/test", id="cs_test_123")
         stripe_mock.checkout.Session.create.return_value = stripe_session
 
         with patch("app.routers.billing.get_stripe", return_value=stripe_mock):
@@ -64,10 +60,8 @@ class TestBilling:
                 customer_email=None,
                 mode="subscription",
                 line_items=[{"price": "price_pro_xxx", "quantity": 1}],
-                success_url=body.success_url
-                or f"{settings.dashboard_url}/dashboard?checkout=success",
-                cancel_url=body.cancel_url
-                or f"{settings.dashboard_url}/pricing?checkout=cancelled",
+                success_url=body.success_url or f"{settings.dashboard_url}/dashboard?checkout=success",
+                cancel_url=body.cancel_url or f"{settings.dashboard_url}/pricing?checkout=cancelled",
                 client_reference_id="tenant-1",
                 metadata={"tenant_id": "tenant-1"},
             )
@@ -154,9 +148,7 @@ class TestBilling:
 
         req = MagicMock(spec=Request)
         db_result = MagicMock()
-        db_result.scalar_one_or_none.return_value = MagicMock(
-            stripe_customer_id="cus_existing"
-        )
+        db_result.scalar_one_or_none.return_value = MagicMock(stripe_customer_id="cus_existing")
         db = AsyncMock()
         db.execute.return_value = db_result
         auth = MagicMock(tenant_id="tenant-1")
@@ -216,9 +208,7 @@ class TestBilling:
         tenant_result = MagicMock()
         tenant_result.scalar_one_or_none.return_value = MagicMock(plan="pro")
         customer_result = MagicMock()
-        customer_result.scalar_one_or_none.return_value = MagicMock(
-            stripe_subscription_id="sub_active"
-        )
+        customer_result.scalar_one_or_none.return_value = MagicMock(stripe_subscription_id="sub_active")
         db = AsyncMock()
         db.execute.side_effect = [tenant_result, customer_result]
         auth = MagicMock(tenant_id="tenant-1")
@@ -236,9 +226,7 @@ class TestBilling:
             result = await get_subscription(req, db, auth)
             assert result.plan == "pro"
             assert result.status == "active"
-            expected = datetime.fromtimestamp(
-                2_000_000_000, tz=timezone.utc
-            ).isoformat()
+            expected = datetime.fromtimestamp(2_000_000_000, tz=timezone.utc).isoformat()
             assert result.current_period_end == expected
             assert result.trial_end is None
 
@@ -273,9 +261,7 @@ class TestBilling:
 
         stripe_mock = MagicMock()
         stripe_mock.error.SignatureVerificationError = FakeSignatureVerificationError
-        stripe_mock.Webhook.construct_event.side_effect = (
-            FakeSignatureVerificationError("nope")
-        )
+        stripe_mock.Webhook.construct_event.side_effect = FakeSignatureVerificationError("nope")
 
         with patch("app.routers.billing.get_stripe", return_value=stripe_mock):
             with pytest.raises(HTTPException) as exc:
@@ -320,7 +306,7 @@ class TestBilling:
         stripe_mock.Subscription.retrieve.return_value = stripe_sub
 
         with patch("app.routers.billing.get_stripe", return_value=stripe_mock):
-            with patch.object(settings, "stripe_price_id_pro", "price_pro_xxx"):
+            with patch.object(settings, "stripe_price_id_pro_monthly", "price_pro_xxx"):
                 result = await stripe_webhook(req, db)
                 assert result.received is True
                 db.add.assert_called_once()
@@ -414,18 +400,14 @@ class TestBilling:
         stripe_mock.Webhook.construct_event.return_value = event
 
         with patch("app.routers.billing.get_stripe", return_value=stripe_mock):
-            with patch.object(settings, "stripe_price_id_enterprise", "price_ent_xxx"):
+            with patch.object(settings, "stripe_price_id_enterprise_monthly", "price_ent_xxx"):
                 result = await stripe_webhook(req, db)
                 assert result.received is True
                 assert existing.subscription_status == "past_due"
                 assert existing.stripe_subscription_id == "sub_updated"
                 assert existing.cancel_at_period_end is True
-                assert existing.current_period_end == datetime.fromtimestamp(
-                    period_end, tz=timezone.utc
-                )
-                assert existing.trial_end == datetime.fromtimestamp(
-                    trial_end, tz=timezone.utc
-                )
+                assert existing.current_period_end == datetime.fromtimestamp(period_end, tz=timezone.utc)
+                assert existing.trial_end == datetime.fromtimestamp(trial_end, tz=timezone.utc)
                 assert tenant.plan == "enterprise"
                 db.commit.assert_called_once()
 

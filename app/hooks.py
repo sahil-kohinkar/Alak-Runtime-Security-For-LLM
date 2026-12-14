@@ -54,9 +54,7 @@ class HookTrace(Base):
     hook_type = Column(String, nullable=False)  # before_threat, after_llm, etc.
     action = Column(String, default=HookAction.PASS.value)
     message = Column(String, default="")
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 HookFn = Callable[[dict], Awaitable[HookResult]]
@@ -101,9 +99,7 @@ class HookPipeline:
             return decorator(handler)
         return decorator
 
-    async def run_before(
-        self, stage: str, data: dict, decision_id: str = ""
-    ) -> HookResult:
+    async def run_before(self, stage: str, data: dict, decision_id: str = "") -> HookResult:
         """Run all 'before_{stage}' hooks. First BLOCK stops the chain."""
         hooks = self._before_hooks.get(stage, [])
         for hook in hooks:
@@ -114,9 +110,7 @@ class HookPipeline:
             data.update(result.data)
         return HookResult(HookAction.PASS, data)
 
-    async def run_after(
-        self, stage: str, data: dict, decision_id: str = ""
-    ) -> HookResult:
+    async def run_after(self, stage: str, data: dict, decision_id: str = "") -> HookResult:
         """Run all 'after_{stage}' hooks. All hooks run even if one MODIFIES."""
         hooks = self._after_hooks.get(stage, [])
         final = HookResult(HookAction.PASS, data)
@@ -151,9 +145,7 @@ class HookPipeline:
             "stages": len(self.PIPELINE_STAGES),
             "before_hooks": sum(len(v) for v in self._before_hooks.values()),
             "after_hooks": sum(len(v) for v in self._after_hooks.values()),
-            "registered_stages": list(
-                set(list(self._before_hooks.keys()) + list(self._after_hooks.keys()))
-            ),
+            "registered_stages": list(set(list(self._before_hooks.keys()) + list(self._after_hooks.keys()))),
         }
 
 

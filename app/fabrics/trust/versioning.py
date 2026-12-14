@@ -35,9 +35,7 @@ class DecisionVersion(Base):
     model_votes = Column(JSON, default=list)
     latency_ms = Column(Integer, default=0)
     api_cost_usd = Column(Float, default=0)
-    change_summary = Column(
-        String, default=""
-    )  # "confidence_increased", "answer_changed", etc.
+    change_summary = Column(String, default="")  # "confidence_increased", "answer_changed", etc.
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
@@ -75,16 +73,10 @@ class DecisionVersioner:
             if prev.answer != result.get("answer", ""):
                 changes.append("answer_changed")
             if abs(prev.confidence - result.get("confidence", 0)) > 10:
-                direction = (
-                    "increased"
-                    if result.get("confidence", 0) > prev.confidence
-                    else "decreased"
-                )
+                direction = "increased" if result.get("confidence", 0) > prev.confidence else "decreased"
                 changes.append(f"confidence_{direction}")
             if prev.risk != result.get("risk", ""):
-                changes.append(
-                    f"risk_changed_from_{prev.risk}_to_{result.get('risk', '')}"
-                )
+                changes.append(f"risk_changed_from_{prev.risk}_to_{result.get('risk', '')}")
 
         version = DecisionVersion(
             id=str(uuid.uuid4()),
@@ -101,11 +93,7 @@ class DecisionVersioner:
             model_votes=result.get("model_consensus", []),
             latency_ms=result.get("latency_ms", 0),
             api_cost_usd=result.get("api_cost_usd", 0),
-            change_summary="; ".join(changes)
-            if changes
-            else "no_change"
-            if prev
-            else "first_version",
+            change_summary="; ".join(changes) if changes else "no_change" if prev else "first_version",
         )
         self.db.add(version)
         await self.db.commit()
@@ -115,9 +103,7 @@ class DecisionVersioner:
         """Get version history for a query."""
         qhash = self.hash_query(query)
         result = await self.db.execute(
-            select(DecisionVersion)
-            .where(DecisionVersion.query_hash == qhash)
-            .order_by(DecisionVersion.version.desc())
+            select(DecisionVersion).where(DecisionVersion.query_hash == qhash).order_by(DecisionVersion.version.desc())
         )
         versions = result.scalars().all()
         return [

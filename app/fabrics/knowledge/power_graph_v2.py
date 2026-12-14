@@ -272,9 +272,7 @@ class TemporalEdge(Base):
     confidence = Column(Float, default=0.5)
     decay_rate = Column(Float, default=0.02)
     version = Column(Integer, default=1)
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     superseded_at = Column(DateTime(timezone=True), nullable=True)
 
 
@@ -289,9 +287,7 @@ class GraphDriftSnapshot(Base):
     avg_weight = Column(Float, default=0)
     avg_confidence = Column(Float, default=0)
     centrality_scores = Column(JSON, default=dict)
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class PowerGraphV2:

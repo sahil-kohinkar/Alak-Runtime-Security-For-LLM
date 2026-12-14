@@ -36,18 +36,14 @@ class MandalaMemory:
             return None
         if self._redis is None:
             try:
-                self._redis = await aioredis.from_url(
-                    self.redis_url, decode_responses=True
-                )
+                self._redis = await aioredis.from_url(self.redis_url, decode_responses=True)
                 await self._redis.ping()
             except Exception:
                 self._redis = None
         return self._redis
 
     def _cache_key(self, query: str, context: dict = None) -> str:
-        payload = json.dumps(
-            {"q": query.lower().strip(), "c": context or {}}, sort_keys=True
-        )
+        payload = json.dumps({"q": query.lower().strip(), "c": context or {}}, sort_keys=True)
         return f"alak:decision:{hashlib.sha256(payload.encode()).hexdigest()[:16]}"
 
     async def get(self, query: str, context: dict = None) -> dict | None:
@@ -68,9 +64,7 @@ class MandalaMemory:
                 return entry["data"]
         return None
 
-    async def set(
-        self, query: str, result: dict, context: dict = None, ttl: int = 86400
-    ):
+    async def set(self, query: str, result: dict, context: dict = None, ttl: int = 86400):
         key = self._cache_key(query, context)
         data = {
             "decision_id": result.get("decision_id"),
@@ -97,9 +91,7 @@ class MandalaMemory:
         }
         # Clean expired
         expired = [
-            k
-            for k, v in self._fallback.items()
-            if (datetime.now(timezone.utc) - v["cached_at"]).seconds > v["ttl"]
+            k for k, v in self._fallback.items() if (datetime.now(timezone.utc) - v["cached_at"]).seconds > v["ttl"]
         ]
         for k in expired:
             del self._fallback[k]

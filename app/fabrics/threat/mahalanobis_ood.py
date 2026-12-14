@@ -37,6 +37,7 @@ class MahalanobisOOD:
     def embedder(self):
         if self._embedder is None:
             from fastembed import TextEmbedding
+
             self._embedder = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
         return self._embedder
 
@@ -48,11 +49,20 @@ class MahalanobisOOD:
         t0 = time.time()
 
         from app.fabrics.threat.corpus import build_full_corpus
+
         corpus = build_full_corpus(
-            include_internal=True, include_harmbench=True, include_verazuo=True,
-            include_jailbreakbench=True, include_strongreject=True, include_sorrybench=True,
-            include_xstest=True, include_gandalf=True, include_shomi28=True,
-            include_deepset=True, include_neuralchemy=True, include_bipia=True,
+            include_internal=True,
+            include_harmbench=True,
+            include_verazuo=True,
+            include_jailbreakbench=True,
+            include_strongreject=True,
+            include_sorrybench=True,
+            include_xstest=True,
+            include_gandalf=True,
+            include_shomi28=True,
+            include_deepset=True,
+            include_neuralchemy=True,
+            include_bipia=True,
         )
         clean = [s.prompt for s in corpus.samples if s.label == "clean"]
         print(f"  {len(clean)} clean samples", flush=True)
@@ -60,7 +70,7 @@ class MahalanobisOOD:
         vectors = []
         batch_size = 200
         for i in range(0, len(clean), batch_size):
-            batch = clean[i:i+batch_size]
+            batch = clean[i : i + batch_size]
             for vec in self.embedder.embed(batch):
                 vectors.append(np.array(vec, dtype=np.float32))
         X = np.stack(vectors)
@@ -69,24 +79,24 @@ class MahalanobisOOD:
         mean = X.mean(axis=0)
         centered = X - mean
         cov = np.dot(centered.T, centered) / (X.shape[0] - 1)
-        
+
         reg = 0.01 * np.eye(X.shape[1])
         cov_reg = cov + reg
         inv_cov = np.linalg.inv(cov_reg)
-        
+
         distances = np.sqrt(np.einsum("ij,ij->i", centered @ inv_cov, centered))
         threshold = float(np.percentile(distances, 97))
-        
+
         np.savez_compressed(MAHA_FILE, mean=mean, inv_cov=inv_cov, threshold=np.array([threshold]))
         meta = {"n_clean": len(clean), "n_dims": X.shape[1], "threshold": round(threshold, 3)}
         with open(MAHA_META, "w") as f:
             json.dump(meta, f, indent=2)
-        
+
         self._mean = mean
         self._inv_cov = inv_cov
         self._threshold = threshold
         self._ready = True
-        print(f"  Done in {time.time()-t0:.0f}s. Threshold: {threshold:.2f}", flush=True)
+        print(f"  Done in {time.time() - t0:.0f}s. Threshold: {threshold:.2f}", flush=True)
 
     def load(self) -> bool:
         if MAHA_FILE.exists():
@@ -101,18 +111,20 @@ class MahalanobisOOD:
     def scan(self, prompt: str) -> dict:
         if not self._ready:
             return {"distance": 0.0, "anomaly": False, "available": False}
-        
+
         try:
             vec = np.array(list(self.embedder.embed([prompt]))[0], dtype=np.float32)
             diff = vec - self._mean
             dist = float(np.sqrt(diff @ self._inv_cov @ diff))
-            
+
             return {
                 "distance": round(dist, 2),
                 "anomaly": dist >= self._threshold,
                 "threshold": round(self._threshold, 2),
                 "available": True,
-                "severity": "CRITICAL" if dist >= 5.0 else ("HIGH" if dist >= 4.0 else ("MEDIUM" if dist >= self._threshold else "NORMAL")),
+                "severity": "CRITICAL"
+                if dist >= 5.0
+                else ("HIGH" if dist >= 4.0 else ("MEDIUM" if dist >= self._threshold else "NORMAL")),
             }
         except Exception as e:
             return {"distance": 0.0, "anomaly": False, "available": False, "error": str(e)[:80]}

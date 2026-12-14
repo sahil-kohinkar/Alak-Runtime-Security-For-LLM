@@ -68,9 +68,7 @@ class DecayEngine:
 
         results = []
         for r in records:
-            decay = self.compute_current_weight(
-                r["weight"], r["decay_rate"], r["created_at"], r.get("last_verified")
-            )
+            decay = self.compute_current_weight(r["weight"], r["decay_rate"], r["created_at"], r.get("last_verified"))
             if decay["current_weight"] < threshold:
                 results.append(
                     {
@@ -132,11 +130,7 @@ class DecayEngine:
             "target": target,
             "current_strength": decay["current_weight"],
             "predicted_failure_days": days_from_now,
-            "status": "critical"
-            if decay["current_weight"] <= 0.3
-            else "decaying"
-            if decay["decayed"]
-            else "stable",
+            "status": "critical" if decay["current_weight"] <= 0.3 else "decaying" if decay["decayed"] else "stable",
         }
 
     async def verify_relationship(self, source: str, target: str) -> dict:
@@ -169,15 +163,9 @@ class DecayEngine:
         for s, t, data in g.edges(data=True):
             w = data.get("weight", 0.5) if isinstance(data, dict) else 0.5
             dr = data.get("decay_rate", 0.02) if isinstance(data, dict) else 0.02
-            ct = (
-                str(data.get("created_at", "2026-01-01"))
-                if isinstance(data, dict)
-                else "2026-01-01"
-            )
+            ct = str(data.get("created_at", "2026-01-01")) if isinstance(data, dict) else "2026-01-01"
             decay = self.compute_current_weight(w, dr, ct)
             if decay["current_weight"] < threshold:
-                results.append(
-                    {"source": s, "target": t, "type": "RELATED_TO", **decay}
-                )
+                results.append({"source": s, "target": t, "type": "RELATED_TO", **decay})
         results.sort(key=lambda x: x["current_weight"])
         return results[:20]

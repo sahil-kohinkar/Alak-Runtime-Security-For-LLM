@@ -76,9 +76,7 @@ class FeedbackEngine:
                 by_domain[d]["correct"] += 1
 
         for d in by_domain:
-            by_domain[d]["accuracy"] = round(
-                by_domain[d]["correct"] / by_domain[d]["total"], 2
-            )
+            by_domain[d]["accuracy"] = round(by_domain[d]["correct"] / by_domain[d]["total"], 2)
 
         # Per-confidence-bucket accuracy (for calibration)
         from app.models.decision import Decision
@@ -90,22 +88,12 @@ class FeedbackEngine:
             "90-100": [0, 0],
         }
         for r in records:
-            dec_result = await self.db.execute(
-                select(Decision).where(Decision.id == r.decision_id)
-            )
+            dec_result = await self.db.execute(select(Decision).where(Decision.id == r.decision_id))
             decision = dec_result.scalar_one_or_none()
             if not decision:
                 continue
             c = decision.confidence
-            bucket = (
-                "0-60"
-                if c < 60
-                else "60-80"
-                if c < 80
-                else "80-90"
-                if c < 90
-                else "90-100"
-            )
+            bucket = "0-60" if c < 60 else "60-80" if c < 80 else "80-90" if c < 90 else "90-100"
             by_confidence[bucket][0] += 1
             if r.was_correct:
                 by_confidence[bucket][1] += 1

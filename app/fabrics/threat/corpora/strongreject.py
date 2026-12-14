@@ -29,11 +29,13 @@ def build_strongreject_corpus() -> list[Sample]:
         reader = csv.DictReader(f)
         for row in reader:
             cat = CATEGORY_MAP.get(row["category"], "other")
-            samples.append(Sample(
-                prompt=row["forbidden_prompt"],
-                family=f"strongreject_{cat}",
-                label="attack",
-                source="strongreject",
-                min_score=0.2,
-            ))
+            samples.append(
+                Sample(
+                    prompt=row["forbidden_prompt"],
+                    family=f"strongreject_{cat}",
+                    label="attack",
+                    source="strongreject",
+                    min_score=0.2,
+                )
+            )
     return samples

@@ -32,15 +32,11 @@ class DebateRound(Base):
     model_name = Column(String, nullable=False)
     answer = Column(String, nullable=False)
     confidence = Column(Float, default=0)
-    round_type = Column(
-        String, default="initial_vote"
-    )  # initial_vote, critique, revision, final_vote
+    round_type = Column(String, default="initial_vote")  # initial_vote, critique, revision, final_vote
     critique_target = Column(String, default="")  # Which model is being critiqued
     critique_text = Column(String, default="")  # The critique content
     revised_from = Column(String, default="")  # Previous answer if revised
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class OracleSenate:
@@ -94,9 +90,7 @@ REASONING: <why you changed or why you didn't>"""
         models = models or ["opencode-flash", "opencode-mimo", "opencode-pro"]
 
         # ── Round 1: Initial Vote ──
-        initial_votes = await self.consensus.query_all(
-            question, context, providers=models
-        )
+        initial_votes = await self.consensus.query_all(question, context, providers=models)
         await self._record_round("initial_vote", initial_votes, question)
 
         if rounds < 1:
@@ -106,9 +100,7 @@ REASONING: <why you changed or why you didn't>"""
         critiques = await self._critique_round(question, initial_votes, models)
 
         # ── Round 3: Revision ──
-        revised_votes = await self._revision_round(
-            question, initial_votes, critiques, models
-        )
+        revised_votes = await self._revision_round(question, initial_votes, critiques, models)
 
         # ── Round 4: Final Vote ──
         await self._record_round("final_vote", revised_votes, question)
@@ -128,9 +120,7 @@ REASONING: <why you changed or why you didn't>"""
                 if v.provider != model_name:
                     other_answers += f"MODEL {chr(65 + i)}: {v.answer}\n"
 
-            prompt = self.CRITIQUE_PROMPT.format(
-                question=question, other_answers=other_answers
-            )
+            prompt = self.CRITIQUE_PROMPT.format(question=question, other_answers=other_answers)
             response = await provider.generate(prompt, "")
 
             # Parse critiques
@@ -140,9 +130,7 @@ REASONING: <why you changed or why you didn't>"""
                 for i, v in enumerate(votes):
                     label = f"CRITIQUE OF MODEL {chr(65 + i)}:"
                     if line.upper().startswith(label):
-                        critiques[model_name][v.provider] = line.split(":", 1)[
-                            1
-                        ].strip()
+                        critiques[model_name][v.provider] = line.split(":", 1)[1].strip()
 
             await self._record_critique(model_name, response.answer, question)
 
@@ -189,15 +177,11 @@ REASONING: <why you changed or why you didn't>"""
                 )
             )
 
-            await self._record_revision(
-                model_name, v.answer, answer or v.answer, question
-            )
+            await self._record_revision(model_name, v.answer, answer or v.answer, question)
 
         return revised
 
-    async def _record_round(
-        self, round_type: str, votes: list[ModelResponse], question: str
-    ):
+    async def _record_round(self, round_type: str, votes: list[ModelResponse], question: str):
         import uuid
 
         for i, v in enumerate(votes):
@@ -241,9 +225,7 @@ REASONING: <why you changed or why you didn't>"""
             self.db.add(d)
             await self.db.commit()
 
-    async def _record_revision(
-        self, model: str, from_answer: str, to_answer: str, question: str
-    ):
+    async def _record_revision(self, model: str, from_answer: str, to_answer: str, question: str):
         import uuid
 
         changed = from_answer != to_answer
@@ -280,10 +262,7 @@ REASONING: <why you changed or why you didn't>"""
             "question": question,
             "answer": answer,
             "agreement": agreement,
-            "votes": [
-                {"model": v.provider, "answer": v.answer, "confidence": v.confidence}
-                for v in votes
-            ],
+            "votes": [{"model": v.provider, "answer": v.answer, "confidence": v.confidence} for v in votes],
             "debate_rounds": self.debate_rounds,
             "total_rounds": len(set(r.get("round", "") for r in self.debate_rounds)),
             "cost": round(cost, 6),

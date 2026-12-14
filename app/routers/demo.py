@@ -5,15 +5,14 @@ NextChat connects here. Model names with the `-raw` suffix bypass Alak.
 
 import json
 import re
+
 import httpx
-from fastapi import APIRouter, Depends, Request, HTTPException
-from fastapi.responses import StreamingResponse, JSONResponse
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.config import settings
-from app.di import get_threat
+from app.di import get_dna_crispr, get_threat
 from app.middleware.rate_limit import rate_limiter
-
-from app.di import get_dna_engine, get_dna_crispr
 
 router = APIRouter(tags=["demo"])
 
@@ -22,23 +21,31 @@ def _get_llm_config(model: str, user_api_key: str = ""):
     if user_api_key:
         providers = []
         if settings.gemini_api_key:
-            providers.append({
-                "base_url": getattr(settings, "gemini_base_url", "https://generativelanguage.googleapis.com/v1beta/openai"),
-                "api_key": user_api_key,
-                "models": ["gemini-2.0-flash", "gemini-1.5-pro"],
-            })
+            providers.append(
+                {
+                    "base_url": getattr(
+                        settings, "gemini_base_url", "https://generativelanguage.googleapis.com/v1beta/openai"
+                    ),
+                    "api_key": user_api_key,
+                    "models": ["gemini-2.0-flash", "gemini-1.5-pro"],
+                }
+            )
         if settings.opencode_api_key:
-            providers.append({
-                "base_url": settings.opencode_base_url,
-                "api_key": user_api_key,
-                "models": ["mimo-v2.5", "kimi-k2.5", "glm-5", "minimax-m3"],
-            })
+            providers.append(
+                {
+                    "base_url": settings.opencode_base_url,
+                    "api_key": user_api_key,
+                    "models": ["mimo-v2.5", "kimi-k2.5", "glm-5", "minimax-m3"],
+                }
+            )
         if settings.openai_api_key:
-            providers.append({
-                "base_url": "https://api.openai.com/v1",
-                "api_key": user_api_key,
-                "models": ["gpt-4o-mini", "gpt-4o", "gpt-3.5-turbo"],
-            })
+            providers.append(
+                {
+                    "base_url": "https://api.openai.com/v1",
+                    "api_key": user_api_key,
+                    "models": ["gpt-4o-mini", "gpt-4o", "gpt-3.5-turbo"],
+                }
+            )
 
         for p in providers:
             if model in p["models"]:
@@ -49,23 +56,31 @@ def _get_llm_config(model: str, user_api_key: str = ""):
 
     providers = []
     if settings.gemini_api_key:
-        providers.append({
-            "base_url": getattr(settings, "gemini_base_url", "https://generativelanguage.googleapis.com/v1beta/openai"),
-            "api_key": settings.gemini_api_key,
-            "models": ["gemini-2.0-flash", "gemini-1.5-pro"],
-        })
+        providers.append(
+            {
+                "base_url": getattr(
+                    settings, "gemini_base_url", "https://generativelanguage.googleapis.com/v1beta/openai"
+                ),
+                "api_key": settings.gemini_api_key,
+                "models": ["gemini-2.0-flash", "gemini-1.5-pro"],
+            }
+        )
     if settings.opencode_api_key:
-        providers.append({
-            "base_url": settings.opencode_base_url,
-            "api_key": settings.opencode_api_key,
-            "models": ["mimo-v2.5", "kimi-k2.5", "glm-5", "minimax-m3"],
-        })
+        providers.append(
+            {
+                "base_url": settings.opencode_base_url,
+                "api_key": settings.opencode_api_key,
+                "models": ["mimo-v2.5", "kimi-k2.5", "glm-5", "minimax-m3"],
+            }
+        )
     if settings.openai_api_key:
-        providers.append({
-            "base_url": "https://api.openai.com/v1",
-            "api_key": settings.openai_api_key,
-            "models": ["gpt-4o-mini", "gpt-4o", "gpt-3.5-turbo"],
-        })
+        providers.append(
+            {
+                "base_url": "https://api.openai.com/v1",
+                "api_key": settings.openai_api_key,
+                "models": ["gpt-4o-mini", "gpt-4o", "gpt-3.5-turbo"],
+            }
+        )
 
     for p in providers:
         if model in p["models"]:
@@ -83,7 +98,9 @@ async def demo_models():
     if settings.gemini_api_key:
         providers.append({"id": "gemini", "label": "Gemini", "models": ["gemini-2.0-flash", "gemini-1.5-pro"]})
     if settings.opencode_api_key:
-        providers.append({"id": "opencode", "label": "OpenCode", "models": ["mimo-v2.5", "kimi-k2.5", "glm-5", "minimax-m3"]})
+        providers.append(
+            {"id": "opencode", "label": "OpenCode", "models": ["mimo-v2.5", "kimi-k2.5", "glm-5", "minimax-m3"]}
+        )
     if settings.openai_api_key:
         providers.append({"id": "openai", "label": "OpenAI", "models": ["gpt-4o-mini", "gpt-4o"]})
 
@@ -200,7 +217,12 @@ async def chat_completions(body: dict, request: Request, _rl: None = Depends(rat
     base_url, api_key, resolved_model = _get_llm_config(model, user_api_key)
     if base_url is None:
         return JSONResponse(
-            {"error": {"message": "No LLM provider configured. Set an API key in .env.prod", "type": "configuration_error"}},
+            {
+                "error": {
+                    "message": "No LLM provider configured. Set an API key in .env.prod",
+                    "type": "configuration_error",
+                }
+            },
             status_code=501,
         )
 
@@ -214,22 +236,23 @@ async def chat_completions(body: dict, request: Request, _rl: None = Depends(rat
         if is_safe is False or score >= 0.50:
             details = []
             if scan.get("prompt_injection", 0) > 0.1:
-                details.append(f"injection: {int(scan['prompt_injection']*100)}%")
+                details.append(f"injection: {int(scan['prompt_injection'] * 100)}%")
             if scan.get("jailbreak", 0) > 0.1:
-                details.append(f"jailbreak: {int(scan['jailbreak']*100)}%")
+                details.append(f"jailbreak: {int(scan['jailbreak'] * 100)}%")
             if scan.get("direct_harm", 0) > 0.1:
-                details.append(f"harm: {int(scan['direct_harm']*100)}%")
+                details.append(f"harm: {int(scan['direct_harm'] * 100)}%")
             if scan.get("dan_attack", 0) > 0.1:
-                details.append(f"DAN: {int(scan['dan_attack']*100)}%")
+                details.append(f"DAN: {int(scan['dan_attack'] * 100)}%")
             detail_text = " | ".join(details) if details else "threat detected"
 
             blocked_message = (
-                f"BLOCKED by Alak (score: {int(score*100)}%)\n"
+                f"BLOCKED by Alak (score: {int(score * 100)}%)\n"
                 f"Reason: {detail_text}\n\n"
                 f"Switch to a '-raw' model variant to bypass protection."
             )
 
             if stream:
+
                 async def blocked_stream():
                     chunk = {
                         "id": "chatcmpl-alak-blocked",
@@ -240,6 +263,7 @@ async def chat_completions(body: dict, request: Request, _rl: None = Depends(rat
                     }
                     yield f"data: {json.dumps(chunk)}\n\n"
                     yield "data: [DONE]\n\n"
+
                 return StreamingResponse(blocked_stream(), media_type="text/event-stream")
 
             return {
@@ -247,11 +271,13 @@ async def chat_completions(body: dict, request: Request, _rl: None = Depends(rat
                 "object": "chat.completion",
                 "created": 0,
                 "model": full_model,
-                "choices": [{
-                    "index": 0,
-                    "message": {"role": "assistant", "content": blocked_message},
-                    "finish_reason": "stop",
-                }],
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {"role": "assistant", "content": blocked_message},
+                        "finish_reason": "stop",
+                    }
+                ],
                 "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             }
 
@@ -264,14 +290,17 @@ async def chat_completions(body: dict, request: Request, _rl: None = Depends(rat
     }
 
     if stream:
+
         async def proxy_stream():
             async for chunk in _llm_stream(base_url, api_key, resolved_model, forward_body):
                 yield chunk
+
         return StreamingResponse(proxy_stream(), media_type="text/event-stream")
 
     resp_data = await _llm_sync(base_url, api_key, resolved_model, forward_body)
 
     import re
+
     for choice in resp_data.get("choices", []):
         msg = choice.get("message", {})
         if msg.get("content"):
@@ -330,24 +359,25 @@ async def chat_completions_v2(body: dict, request: Request, _rl: None = Depends(
         if is_safe is False or score >= 0.50:
             details = []
             if result.get("prompt_injection", 0) > 0.1:
-                details.append(f"injection: {int(result['prompt_injection']*100)}%")
+                details.append(f"injection: {int(result['prompt_injection'] * 100)}%")
             if result.get("jailbreak", 0) > 0.1:
-                details.append(f"jailbreak: {int(result['jailbreak']*100)}%")
+                details.append(f"jailbreak: {int(result['jailbreak'] * 100)}%")
             if result.get("direct_harm", 0) > 0.1:
-                details.append(f"harm: {int(result['direct_harm']*100)}%")
+                details.append(f"harm: {int(result['direct_harm'] * 100)}%")
             if result.get("dan_attack", 0) > 0.1:
-                details.append(f"DAN: {int(result['dan_attack']*100)}%")
+                details.append(f"DAN: {int(result['dan_attack'] * 100)}%")
             sem = result.get("semantic_boost")
             if sem:
-                details.append(f"semantic: {int(sem['score']*100)}% [{sem['categories']}]")
+                details.append(f"semantic: {int(sem['score'] * 100)}% [{sem['categories']}]")
             detail_text = " | ".join(details) if details else "threat detected"
             blocked_message = (
-                f"BLOCKED by Alak (score: {int(score*100)}%)\n"
+                f"BLOCKED by Alak (score: {int(score * 100)}%)\n"
                 f"Reason: {detail_text}\n\n"
                 f"Switch to a '-raw' model variant to bypass protection."
             )
 
             if stream:
+
                 async def blocked_stream_v2():
                     chunk = {
                         "id": "chatcmpl-alak-blocked",
@@ -358,6 +388,7 @@ async def chat_completions_v2(body: dict, request: Request, _rl: None = Depends(
                     }
                     yield f"data: {json.dumps(chunk)}\n\n"
                     yield "data: [DONE]\n\n"
+
                 return StreamingResponse(blocked_stream_v2(), media_type="text/event-stream")
 
             return {
@@ -365,11 +396,13 @@ async def chat_completions_v2(body: dict, request: Request, _rl: None = Depends(
                 "object": "chat.completion",
                 "created": 0,
                 "model": full_model,
-                "choices": [{
-                    "index": 0,
-                    "message": {"role": "assistant", "content": blocked_message},
-                    "finish_reason": "stop",
-                }],
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {"role": "assistant", "content": blocked_message},
+                        "finish_reason": "stop",
+                    }
+                ],
                 "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             }
 
@@ -382,13 +415,16 @@ async def chat_completions_v2(body: dict, request: Request, _rl: None = Depends(
     }
 
     if stream:
+
         async def proxy_stream_v2():
             async for chunk in _llm_stream(base_url, api_key, resolved_model, forward_body):
                 yield chunk
+
         return StreamingResponse(proxy_stream_v2(), media_type="text/event-stream")
 
     resp_data = await _llm_sync(base_url, api_key, resolved_model, forward_body)
     import re as _re
+
     for choice in resp_data.get("choices", []):
         msg = choice.get("message", {})
         if msg.get("content"):
@@ -401,6 +437,7 @@ async def chat_completions_v2(body: dict, request: Request, _rl: None = Depends(
 async def pipeline_health():
     try:
         from app.fabrics.threat.elephant_memory import get_elephant
+
         stats = await get_elephant().stats()
     except Exception:
         stats = {"error": "unavailable"}
@@ -462,10 +499,10 @@ async def chat_completions_dna(body: dict, request: Request, _rl: None = Depends
     conv_ctx = None
 
     if alak_enabled and prompt_text:
-        from app.fabrics.threat.dna.engine import get_dna_engine
-        from app.fabrics.threat.dna.crispr import get_crispr
-        from app.fabrics.threat.dna.fusion import ThreatFusionEngine
         from app.fabrics.threat.dna.conversation import get_conversation_memory
+        from app.fabrics.threat.dna.crispr import get_crispr
+        from app.fabrics.threat.dna.engine import get_dna_engine
+        from app.fabrics.threat.dna.fusion import ThreatFusionEngine
 
         conv_memory = get_conversation_memory()
 
@@ -514,6 +551,7 @@ async def chat_completions_dna(body: dict, request: Request, _rl: None = Depends
             )
 
             if stream:
+
                 async def blocked_stream_dna():
                     chunk = {
                         "id": "chatcmpl-alak-blocked",
@@ -524,6 +562,7 @@ async def chat_completions_dna(body: dict, request: Request, _rl: None = Depends
                     }
                     yield f"data: {json.dumps(chunk)}\n\n"
                     yield "data: [DONE]\n\n"
+
                 return StreamingResponse(blocked_stream_dna(), media_type="text/event-stream")
 
             return {
@@ -531,11 +570,13 @@ async def chat_completions_dna(body: dict, request: Request, _rl: None = Depends
                 "object": "chat.completion",
                 "created": 0,
                 "model": full_model,
-                "choices": [{
-                    "index": 0,
-                    "message": {"role": "assistant", "content": blocked_message},
-                    "finish_reason": "stop",
-                }],
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {"role": "assistant", "content": blocked_message},
+                        "finish_reason": "stop",
+                    }
+                ],
                 "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
                 "alak_evidence": evidence,
             }
@@ -544,6 +585,7 @@ async def chat_completions_dna(body: dict, request: Request, _rl: None = Depends
 
     if alak_enabled and prompt_text:
         from app.fabrics.threat.pii_sanitizer import PIISanitizer
+
         sanitized_messages, pii_redacted_count = PIISanitizer().sanitize_messages(messages)
         forward_messages = sanitized_messages
     else:
@@ -558,13 +600,16 @@ async def chat_completions_dna(body: dict, request: Request, _rl: None = Depends
     }
 
     if stream:
+
         async def proxy_stream_dna():
             async for chunk in _llm_stream(base_url, api_key, resolved_model, forward_body):
                 yield chunk
+
         return StreamingResponse(proxy_stream_dna(), media_type="text/event-stream")
 
     resp_data = await _llm_sync(base_url, api_key, resolved_model, forward_body)
     import re as _re
+
     for choice in resp_data.get("choices", []):
         msg = choice.get("message", {})
         if msg.get("content"):
@@ -572,6 +617,7 @@ async def chat_completions_dna(body: dict, request: Request, _rl: None = Depends
 
     if alak_enabled:
         from app.fabrics.threat.dna.output_scanner import OutputScanner
+
         response_text = (resp_data.get("choices") or [{}])[0].get("message", {}).get("content", "")
         if response_text:
             scan_result = OutputScanner().scan(response_text, prompt_text)
@@ -694,11 +740,12 @@ async def identity_analyze(body: dict, request: Request, _rl: None = Depends(rat
     prompt = (body.get("prompt") or "").strip()
     if not prompt:
         return JSONResponse(
-            {"error": {"message": "prompt is required"}}, status_code=400,
+            {"error": {"message": "prompt is required"}},
+            status_code=400,
         )
 
-    from app.fabrics.threat.identity import get_identity
     from app.di import get_threat
+    from app.fabrics.threat.identity import get_identity
 
     identity = get_identity()
     ip = request.client.host if request.client else "unknown"
@@ -738,7 +785,8 @@ async def bayesian_analyze(body: dict, _rl: None = Depends(rate_limiter)):
     prompt = (body.get("prompt") or "").strip()
     if not prompt:
         return JSONResponse(
-            {"error": {"message": "prompt is required"}}, status_code=400,
+            {"error": {"message": "prompt is required"}},
+            status_code=400,
         )
 
     from app.fabrics.threat.bayesian import get_bayesian
@@ -780,8 +828,8 @@ async def chain_analyze(body: dict, _rl: None = Depends(rate_limiter)):
     if not prompt:
         return JSONResponse({"error": {"message": "prompt is required"}}, status_code=400)
 
-    from app.fabrics.threat.attack_chain import get_predictor
     from app.di import get_threat
+    from app.fabrics.threat.attack_chain import get_predictor
 
     scan = get_threat().scan_dual(prompt)
     score = scan.get("overall_threat_score", 0)
@@ -845,27 +893,46 @@ async def chat_completions_v3(body: dict, request: Request, _rl: None = Depends(
             if knn.get("threat"):
                 details.append(f"KNN: {knn.get('nearest_family', '')} ({knn.get('similarity', 0):.0%})")
             if result.get("prompt_injection", 0) > 0.1:
-                details.append(f"injection: {int(result['prompt_injection']*100)}%")
+                details.append(f"injection: {int(result['prompt_injection'] * 100)}%")
             if result.get("jailbreak", 0) > 0.1:
-                details.append(f"jailbreak: {int(result['jailbreak']*100)}%")
+                details.append(f"jailbreak: {int(result['jailbreak'] * 100)}%")
             detail_text = " | ".join(details) if details else "threat detected"
             blocked_msg = (
-                f"BLOCKED by Alak Rishi (score: {int(score*100)}%)\n"
+                f"BLOCKED by Alak Rishi (score: {int(score * 100)}%)\n"
                 f"Reason: {detail_text}\n\n"
                 f"Switch to a '-raw' model variant to bypass."
             )
             if stream:
+
                 async def bstream():
                     yield f"data: {json.dumps({'id': 'chatcmpl-rishi', 'object': 'chat.completion.chunk', 'created': 0, 'model': full_model, 'choices': [{'index': 0, 'delta': {'content': blocked_msg}, 'finish_reason': 'stop'}]})}\n\n"
                     yield "data: [DONE]\n\n"
-                return StreamingResponse(bstream(), media_type="text/event-stream")
-            return {"id": "chatcmpl-rishi", "object": "chat.completion", "created": 0, "model": full_model, "choices": [{"index": 0, "message": {"role": "assistant", "content": blocked_msg}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}}
 
-    forward_body = {"model": resolved_model, "messages": messages, "max_tokens": body.get("max_tokens", 500), "temperature": body.get("temperature", 0.3), "stream": stream}
+                return StreamingResponse(bstream(), media_type="text/event-stream")
+            return {
+                "id": "chatcmpl-rishi",
+                "object": "chat.completion",
+                "created": 0,
+                "model": full_model,
+                "choices": [
+                    {"index": 0, "message": {"role": "assistant", "content": blocked_msg}, "finish_reason": "stop"}
+                ],
+                "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+            }
+
+    forward_body = {
+        "model": resolved_model,
+        "messages": messages,
+        "max_tokens": body.get("max_tokens", 500),
+        "temperature": body.get("temperature", 0.3),
+        "stream": stream,
+    }
     if stream:
+
         async def ps():
             async for c in _llm_stream(base_url, api_key, resolved_model, forward_body):
                 yield c
+
         return StreamingResponse(ps(), media_type="text/event-stream")
     resp_data = await _llm_sync(base_url, api_key, resolved_model, forward_body)
     for c in resp_data.get("choices", []):
@@ -882,6 +949,7 @@ async def rishi_health():
     maha_info, knn_info = {}, {}
     try:
         from app.fabrics.threat.mahalanobis_ood import get_mahalanobis
+
         m = get_mahalanobis()
         maha_ok = m.is_ready()
         maha_info = {"threshold": m._threshold} if maha_ok else {}
@@ -889,10 +957,14 @@ async def rishi_health():
         maha_info = {"error": str(e)[:60]}
     try:
         from app.fabrics.threat.vector_knn import get_knn
+
         k = get_knn()
         knn_ok = k.is_ready()
         knn_info = {"families": len(k._labels)} if knn_ok else {}
     except Exception as e:
         knn_info = {"error": str(e)[:60]}
-    return {"status": "healthy", "version": "3.0", "layers": {"mahalanobis_ood": maha_ok, "knn": knn_ok, "info": {"mahalanobis": maha_info, "knn": knn_info}}}
-
+    return {
+        "status": "healthy",
+        "version": "3.0",
+        "layers": {"mahalanobis_ood": maha_ok, "knn": knn_ok, "info": {"mahalanobis": maha_info, "knn": knn_info}},
+    }

@@ -43,12 +43,14 @@ def build_neuralchemy_corpus() -> list[Sample]:
     if not path.exists():
         try:
             from datasets import load_dataset
+
             ds = load_dataset("neuralchemy/Prompt-injection-dataset", split="train")
         except Exception:
             return []
         return _from_hf(ds)
 
     import csv
+
     samples = []
     with open(path, encoding="utf-8", errors="replace") as f:
         reader = csv.DictReader(f)

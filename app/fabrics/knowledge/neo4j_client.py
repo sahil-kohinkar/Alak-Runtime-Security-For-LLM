@@ -36,9 +36,7 @@ class Neo4jClient:
             "CREATE CONSTRAINT model_id IF NOT EXISTS FOR (m:Model) REQUIRE m.name IS UNIQUE",
         ]
         driver = cls.get_driver()
-        async with driver.session(
-            notifications_min_severity=NotificationSeverity.WARNING
-        ) as session:
+        async with driver.session(notifications_min_severity=NotificationSeverity.WARNING) as session:
             for c in constraints:
                 try:
                     await session.run(c)
@@ -54,9 +52,7 @@ class Neo4jClient:
     @classmethod
     async def run(cls, query: str, params: dict | None = None) -> list[dict]:
         driver = cls.get_driver()
-        async with driver.session(
-            notifications_min_severity=NotificationSeverity.WARNING
-        ) as session:
+        async with driver.session(notifications_min_severity=NotificationSeverity.WARNING) as session:
             result = await session.run(query, params or {})
             records = await result.data()
             return records

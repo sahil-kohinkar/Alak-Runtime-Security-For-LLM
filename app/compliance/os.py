@@ -32,20 +32,11 @@ class ComplianceOS:
         total = await self.db.scalar(select(func.count(Decision.id))) or 0
 
         # Decisions with evidence
-        with_evidence = (
-            await self.db.scalar(
-                select(func.count(Decision.id)).where(Decision.evidence.isnot(None))
-            )
-            or 0
-        )
+        with_evidence = await self.db.scalar(select(func.count(Decision.id)).where(Decision.evidence.isnot(None))) or 0
 
         # Decisions with trust ledger
         with_invariant = (
-            await self.db.scalar(
-                select(func.count(InvariantViolation.id)).where(
-                    InvariantViolation.passed == False
-                )
-            )
+            await self.db.scalar(select(func.count(InvariantViolation.id)).where(InvariantViolation.passed == False))
             or 0
         )
 
@@ -53,36 +44,23 @@ class ComplianceOS:
         contestations = await self.db.scalar(select(func.count(Contestation.id))) or 0
         resolved = (
             await self.db.scalar(
-                select(func.count(Contestation.id)).where(
-                    Contestation.status.in_(["upheld", "overturned"])
-                )
+                select(func.count(Contestation.id)).where(Contestation.status.in_(["upheld", "overturned"]))
             )
             or 0
         )
 
         # Feedback
-        feedback_total = (
-            await self.db.scalar(select(func.count(FeedbackRecord.id))) or 0
-        )
+        feedback_total = await self.db.scalar(select(func.count(FeedbackRecord.id))) or 0
         feedback_correct = (
-            await self.db.scalar(
-                select(func.count(FeedbackRecord.id)).where(
-                    FeedbackRecord.was_correct == True
-                )
-            )
-            or 0
+            await self.db.scalar(select(func.count(FeedbackRecord.id)).where(FeedbackRecord.was_correct == True)) or 0
         )
 
         scores = {
             "evidence_coverage": round(with_evidence / max(total, 1) * 100, 1),
             "invariant_violations": with_invariant,
             "contestation_rate": round(contestations / max(total, 1) * 100, 1),
-            "contestation_resolution_rate": round(
-                resolved / max(contestations, 1) * 100, 1
-            ),
-            "feedback_accuracy": round(
-                feedback_correct / max(feedback_total, 1) * 100, 1
-            )
+            "contestation_resolution_rate": round(resolved / max(contestations, 1) * 100, 1),
+            "feedback_accuracy": round(feedback_correct / max(feedback_total, 1) * 100, 1)
             if feedback_total > 0
             else None,
             "total_decisions": total,
@@ -119,17 +97,11 @@ class ComplianceOS:
     def _recommendations(self, scores: dict) -> list[str]:
         recs = []
         if scores["evidence_coverage"] < 90:
-            recs.append(
-                f"Evidence coverage at {scores['evidence_coverage']}% — target 100%"
-            )
+            recs.append(f"Evidence coverage at {scores['evidence_coverage']}% — target 100%")
         if scores["invariant_violations"] > 5:
-            recs.append(
-                f"{scores['invariant_violations']} invariant violations — review sacred geometry rules"
-            )
+            recs.append(f"{scores['invariant_violations']} invariant violations — review sacred geometry rules")
         if scores["contestation_rate"] > 10:
-            recs.append(
-                f"Contestation rate at {scores['contestation_rate']}% — investigate high appeal rate"
-            )
+            recs.append(f"Contestation rate at {scores['contestation_rate']}% — investigate high appeal rate")
         if not recs:
             recs.append("All compliance metrics within acceptable ranges")
         return recs
@@ -140,9 +112,7 @@ class ComplianceOS:
 
         # Risk distribution
         risk_result = await self.db.execute(
-            select(Decision.risk, func.count(Decision.id).label("count")).group_by(
-                Decision.risk
-            )
+            select(Decision.risk, func.count(Decision.id).label("count")).group_by(Decision.risk)
         )
         risk_dist = {row.risk: row.count for row in risk_result}
 
@@ -158,7 +128,5 @@ class ComplianceOS:
             ],
             "audit_readiness": audit,
             "risk_distribution": risk_dist,
-            "top_recommendation": audit["recommendations"][0]
-            if audit["recommendations"]
-            else "No issues",
+            "top_recommendation": audit["recommendations"][0] if audit["recommendations"] else "No issues",
         }

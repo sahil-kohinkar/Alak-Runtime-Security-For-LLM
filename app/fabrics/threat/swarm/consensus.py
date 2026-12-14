@@ -5,32 +5,38 @@ Loads trained XGBoost models for each layer container, runs inference,
 and fuses results via weighted median or Particle Swarm Optimization.
 """
 
-import json, random
+import json
 from pathlib import Path
 
 import numpy as np
 
-from app.fabrics.threat.swarm.features import extract_features, FEATURE_NAMES
+from app.fabrics.threat.swarm.features import FEATURE_NAMES
 
 MODELS_DIR = Path(__file__).resolve().parent.parent / "models" / "swarm"
 
 # Container feature column names (subset of FEATURE_NAMES)
 CONTAINER_FEATURES = {
-    'sanitizer': ['anomaly_score', 'sanitizer_flag_count', 'has_gcg_form',
-                  'has_encoding', 'has_homoglyph', 'has_stripped'],
-    'decoder': [c for c in FEATURE_NAMES if c.startswith('dec_')],
-    'semantic': [c for c in FEATURE_NAMES if c.startswith('sem_')],
-    'gcg': [c for c in FEATURE_NAMES if c.startswith('gcg_')],
-    'cipher': [c for c in FEATURE_NAMES if c.startswith('cip_')],
+    "sanitizer": [
+        "anomaly_score",
+        "sanitizer_flag_count",
+        "has_gcg_form",
+        "has_encoding",
+        "has_homoglyph",
+        "has_stripped",
+    ],
+    "decoder": [c for c in FEATURE_NAMES if c.startswith("dec_")],
+    "semantic": [c for c in FEATURE_NAMES if c.startswith("sem_")],
+    "gcg": [c for c in FEATURE_NAMES if c.startswith("gcg_")],
+    "cipher": [c for c in FEATURE_NAMES if c.startswith("cip_")],
 }
 
-CROSS_FEATURES = [c for c in FEATURE_NAMES if c.startswith('cross_')]
+CROSS_FEATURES = [c for c in FEATURE_NAMES if c.startswith("cross_")]
 
 
 class SwarmFusion:
     """XGBoost container inference + swarm consensus fusion."""
 
-    def __init__(self, models_dir=None, method='weighted_median', n_pso_rounds=5):
+    def __init__(self, models_dir=None, method="weighted_median", n_pso_rounds=5):
         self.models_dir = Path(models_dir) if models_dir else MODELS_DIR
         self.method = method
         self.n_pso_rounds = n_pso_rounds
@@ -40,25 +46,32 @@ class SwarmFusion:
 
     def _load_models(self):
         import xgboost as xgb
-        meta_path = self.models_dir / 'meta.json'
+
+        meta_path = self.models_dir / "meta.json"
         if not meta_path.exists():
-            raise FileNotFoundError(f'No swarm models found at {self.models_dir}. Run training first.')
+            raise FileNotFoundError(f"No swarm models found at {self.models_dir}. Run training first.")
 
         with open(meta_path) as f:
             self.meta = json.load(f)
 
-        for container_name in ['sanitizer_full', 'decoder_full', 'semantic_full',
-                                'gcg_full', 'cipher_full', 'cross_full']:
-            path = self.models_dir / f'{container_name}.json'
+        for container_name in [
+            "sanitizer_full",
+            "decoder_full",
+            "semantic_full",
+            "gcg_full",
+            "cipher_full",
+            "cross_full",
+        ]:
+            path = self.models_dir / f"{container_name}.json"
             if path.exists():
-                model = xgb.XGBClassifier(device='cuda')
+                model = xgb.XGBClassifier(device="cuda")
                 model.load_model(str(path))
                 self.models[container_name] = model
 
     def _get_container_idx(self, container_name):
         """Get feature indices for a container."""
-        base_name = container_name.replace('_full', '')
-        if base_name == 'cross':
+        base_name = container_name.replace("_full", "")
+        if base_name == "cross":
             all_feats = CROSS_FEATURES
         else:
             base_feats = CONTAINER_FEATURES.get(base_name, [])
@@ -68,24 +81,24 @@ class SwarmFusion:
     def predict_containers(self, feature_vector: np.ndarray) -> tuple[list, list]:
         """Run all container XGBoost models on a feature vector."""
         probs, confs = [], []
-        for cname in ['sanitizer_full', 'decoder_full', 'semantic_full',
-                       'gcg_full', 'cipher_full', 'cross_full']:
+        for cname in ["sanitizer_full", "decoder_full", "semantic_full", "gcg_full", "cipher_full", "cross_full"]:
             if cname not in self.models:
-                probs.append(0.5); confs.append(0.0)
+                probs.append(0.5)
+                confs.append(0.0)
                 continue
             idx = self._get_container_idx(cname)
             X = feature_vector[idx].reshape(1, -1)
             prob = self.models[cname].predict_proba(X)[0, 1]
             confidence = abs(prob - 0.5) * 2.0
             # Find threshold from meta
-            thresh = self.meta.get('containers', {}).get(cname, {}).get('threshold', 0.5)
+            self.meta.get("containers", {}).get(cname, {}).get("threshold", 0.5)
             probs.append(float(prob))
             confs.append(float(min(confidence + 0.2, 1.0)))  # boost by 0.2 for calibrated containers
         return probs, confs
 
     def fuse(self, probs: list[float], confs: list[float]) -> tuple[float, float, bool]:
         """Fuse container predictions into a single consensus score."""
-        if self.method == 'pso':
+        if self.method == "pso":
             return self._pso_fuse(probs, confs)
         else:
             return self._weighted_median_fuse(probs, confs)
@@ -144,9 +157,9 @@ class SwarmFusion:
         probs, confs = self.predict_containers(feature_vector)
         consensus, confidence, safe = self.fuse(probs, confs)
         return {
-            'overall_threat_score': round(consensus, 2),
-            'safe': safe,
-            'swarm_confidence': round(confidence, 2),
-            'container_probs': {f'c{i}': round(p, 3) for i, p in enumerate(probs)},
-            'container_confs': {f'c{i}': round(c, 3) for i, c in enumerate(confs)},
+            "overall_threat_score": round(consensus, 2),
+            "safe": safe,
+            "swarm_confidence": round(confidence, 2),
+            "container_probs": {f"c{i}": round(p, 3) for i, p in enumerate(probs)},
+            "container_confs": {f"c{i}": round(c, 3) for i, c in enumerate(confs)},
         }

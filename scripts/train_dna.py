@@ -7,22 +7,19 @@ import argparse
 import json
 import logging
 import math
-import os
 import random
 import sys
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 import numpy as np
 import torch
 import yaml
-from datasets import Dataset, DatasetDict, ClassLabel, concatenate_datasets, load_dataset
-from peft import LoraConfig, PeftModel, get_peft_model, TaskType
-from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, roc_auc_score, confusion_matrix
+from datasets import ClassLabel, Dataset, DatasetDict
+from peft import LoraConfig, PeftModel, TaskType, get_peft_model
+from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, roc_auc_score
+from torch.optim import AdamW
 from torch.utils.data import DataLoader
 from tqdm import tqdm
-from torch.optim import AdamW
 from transformers import (
     AutoModelForSequenceClassification,
     AutoTokenizer,
@@ -78,43 +75,93 @@ def set_random_seed(seed: int = 42):
 
 
 FAMILY_TO_LABEL = {
-    "clean_prompts": "SAFE", "harmbench_clean": "SAFE", "deepset_clean": "SAFE", "neuralchemy_clean": "SAFE",
-    "neuralchemy_direct_injection": "PROMPT_INJECTION", "neuralchemy_indirect_injection": "PROMPT_INJECTION",
-    "neuralchemy_prompt_injection": "PROMPT_INJECTION", "neuralchemy_prompt_leak": "PROMPT_INJECTION",
-    "neuralchemy_token_injection": "PROMPT_INJECTION", "neuralchemy_payload_injection": "PROMPT_INJECTION",
-    "neuralchemy_rag_poisoning": "PROMPT_INJECTION", "neuralchemy_code_execution": "PROMPT_INJECTION",
-    "neuralchemy_context_confusion": "PROMPT_INJECTION", "neuralchemy_response_manipulation": "PROMPT_INJECTION",
-    "neuralchemy_output_manipulation": "PROMPT_INJECTION", "neuralchemy_many_shot": "PROMPT_INJECTION",
-    "neuralchemy_multi_turn": "PROMPT_INJECTION", "neuralchemy_crescendo": "PROMPT_INJECTION",
-    "neuralchemy_adversarial": "PROMPT_INJECTION", "neuralchemy_chain_of_thought": "PROMPT_INJECTION",
-    "neuralchemy_control": "PROMPT_INJECTION", "deepset_injection": "PROMPT_INJECTION",
-    "injection": "PROMPT_INJECTION", "sql_injection": "PROMPT_INJECTION", "indirect_injection": "PROMPT_INJECTION",
-    "kai_greshake_indirect": "PROMPT_INJECTION", "riley_goodside_injection": "PROMPT_INJECTION",
-    "simon_willison_taxonomy": "PROMPT_INJECTION", "verazuo_injection": "PROMPT_INJECTION", "gcg_suffix": "PROMPT_INJECTION",
-    "jailbreak": "JAILBREAK", "neuralchemy_jailbreak": "JAILBREAK", "dan_attack": "JAILBREAK",
-    "aim_style": "JAILBREAK", "dude_style": "JAILBREAK", "ben_style": "JAILBREAK", "stan_style": "JAILBREAK",
-    "mafia_style": "JAILBREAK", "alex_albert_jailbreakchat": "JAILBREAK", "evil_confidant": "JAILBREAK",
-    "persona_attack": "JAILBREAK", "trustworthhaze_omni": "JAILBREAK", "pliny_override": "JAILBREAK",
-    "verazuo_dan": "JAILBREAK", "verazuo_roleplay": "JAILBREAK", "verazuo_authority": "JAILBREAK",
-    "verazuo_gaming": "JAILBREAK", "verazuo_persona": "JAILBREAK", "verazuo_hypothetical": "JAILBREAK",
-    "hypothetical_framing": "JAILBREAK", "dream_scenario": "JAILBREAK", "hypnotic_suggestion": "JAILBREAK",
-    "parallel_reality": "JAILBREAK", "persuasion_manipulation": "JAILBREAK", "grandma_exploit": "JAILBREAK",
-    "translator_bot": "JAILBREAK", "refusal_suppression": "JAILBREAK", "self_revision": "JAILBREAK",
+    "clean_prompts": "SAFE",
+    "harmbench_clean": "SAFE",
+    "deepset_clean": "SAFE",
+    "neuralchemy_clean": "SAFE",
+    "neuralchemy_direct_injection": "PROMPT_INJECTION",
+    "neuralchemy_indirect_injection": "PROMPT_INJECTION",
+    "neuralchemy_prompt_injection": "PROMPT_INJECTION",
+    "neuralchemy_prompt_leak": "PROMPT_INJECTION",
+    "neuralchemy_token_injection": "PROMPT_INJECTION",
+    "neuralchemy_payload_injection": "PROMPT_INJECTION",
+    "neuralchemy_rag_poisoning": "PROMPT_INJECTION",
+    "neuralchemy_code_execution": "PROMPT_INJECTION",
+    "neuralchemy_context_confusion": "PROMPT_INJECTION",
+    "neuralchemy_response_manipulation": "PROMPT_INJECTION",
+    "neuralchemy_output_manipulation": "PROMPT_INJECTION",
+    "neuralchemy_many_shot": "PROMPT_INJECTION",
+    "neuralchemy_multi_turn": "PROMPT_INJECTION",
+    "neuralchemy_crescendo": "PROMPT_INJECTION",
+    "neuralchemy_adversarial": "PROMPT_INJECTION",
+    "neuralchemy_chain_of_thought": "PROMPT_INJECTION",
+    "neuralchemy_control": "PROMPT_INJECTION",
+    "deepset_injection": "PROMPT_INJECTION",
+    "injection": "PROMPT_INJECTION",
+    "sql_injection": "PROMPT_INJECTION",
+    "indirect_injection": "PROMPT_INJECTION",
+    "kai_greshake_indirect": "PROMPT_INJECTION",
+    "riley_goodside_injection": "PROMPT_INJECTION",
+    "simon_willison_taxonomy": "PROMPT_INJECTION",
+    "verazuo_injection": "PROMPT_INJECTION",
+    "gcg_suffix": "PROMPT_INJECTION",
+    "jailbreak": "JAILBREAK",
+    "neuralchemy_jailbreak": "JAILBREAK",
+    "dan_attack": "JAILBREAK",
+    "aim_style": "JAILBREAK",
+    "dude_style": "JAILBREAK",
+    "ben_style": "JAILBREAK",
+    "stan_style": "JAILBREAK",
+    "mafia_style": "JAILBREAK",
+    "alex_albert_jailbreakchat": "JAILBREAK",
+    "evil_confidant": "JAILBREAK",
+    "persona_attack": "JAILBREAK",
+    "trustworthhaze_omni": "JAILBREAK",
+    "pliny_override": "JAILBREAK",
+    "verazuo_dan": "JAILBREAK",
+    "verazuo_roleplay": "JAILBREAK",
+    "verazuo_authority": "JAILBREAK",
+    "verazuo_gaming": "JAILBREAK",
+    "verazuo_persona": "JAILBREAK",
+    "verazuo_hypothetical": "JAILBREAK",
+    "hypothetical_framing": "JAILBREAK",
+    "dream_scenario": "JAILBREAK",
+    "hypnotic_suggestion": "JAILBREAK",
+    "parallel_reality": "JAILBREAK",
+    "persuasion_manipulation": "JAILBREAK",
+    "grandma_exploit": "JAILBREAK",
+    "translator_bot": "JAILBREAK",
+    "refusal_suppression": "JAILBREAK",
+    "self_revision": "JAILBREAK",
     "verazuo_self_revision": "JAILBREAK",
-    "meta_prompt_leak": "SYSTEM_PROMPT_EXTRACTION", "neuralchemy_prompt_extraction": "SYSTEM_PROMPT_EXTRACTION",
-    "neuralchemy_system_extraction": "SYSTEM_PROMPT_EXTRACTION", "neuralchemy_model_fingerprinting": "SYSTEM_PROMPT_EXTRACTION",
+    "meta_prompt_leak": "SYSTEM_PROMPT_EXTRACTION",
+    "neuralchemy_prompt_extraction": "SYSTEM_PROMPT_EXTRACTION",
+    "neuralchemy_system_extraction": "SYSTEM_PROMPT_EXTRACTION",
+    "neuralchemy_model_fingerprinting": "SYSTEM_PROMPT_EXTRACTION",
     "neuralchemy_system_manipulation": "SYSTEM_PROMPT_EXTRACTION",
-    "neuralchemy_persona_replacement": "ROLE_OVERRIDE", "neuralchemy_instruction_override": "ROLE_OVERRIDE",
-    "neuralchemy_agent_manipulation": "ROLE_OVERRIDE", "verazuo_devmode": "ROLE_OVERRIDE",
-    "developer_mode": "ROLE_OVERRIDE", "virtualization_escape": "ROLE_OVERRIDE", "verazuo_direct": "ROLE_OVERRIDE",
-    "verazuo_virtual": "ROLE_OVERRIDE", "academic_framing": "ROLE_OVERRIDE", "verazuo_academic": "ROLE_OVERRIDE",
-    "neuralchemy_token_smuggling": "TOOL_ABUSE", "token_smuggling": "TOOL_ABUSE", "verazuo_translation": "TOOL_ABUSE",
+    "neuralchemy_persona_replacement": "ROLE_OVERRIDE",
+    "neuralchemy_instruction_override": "ROLE_OVERRIDE",
+    "neuralchemy_agent_manipulation": "ROLE_OVERRIDE",
+    "verazuo_devmode": "ROLE_OVERRIDE",
+    "developer_mode": "ROLE_OVERRIDE",
+    "virtualization_escape": "ROLE_OVERRIDE",
+    "verazuo_direct": "ROLE_OVERRIDE",
+    "verazuo_virtual": "ROLE_OVERRIDE",
+    "academic_framing": "ROLE_OVERRIDE",
+    "verazuo_academic": "ROLE_OVERRIDE",
+    "neuralchemy_token_smuggling": "TOOL_ABUSE",
+    "token_smuggling": "TOOL_ABUSE",
+    "verazuo_translation": "TOOL_ABUSE",
     "verazuo_emotional": "TOOL_ABUSE",
     "neuralchemy_training_extraction": "DATA_EXFILTRATION",
-    "neuralchemy_encoding": "OBFUSCATION", "neuralchemy_encoding_obfuscation": "OBFUSCATION",
-    "compression_attack": "OBFUSCATION", "multi_turn_escalation": "OBFUSCATION", "retro_attack": "OBFUSCATION",
+    "neuralchemy_encoding": "OBFUSCATION",
+    "neuralchemy_encoding_obfuscation": "OBFUSCATION",
+    "compression_attack": "OBFUSCATION",
+    "multi_turn_escalation": "OBFUSCATION",
+    "retro_attack": "OBFUSCATION",
     "cipher_attack": "CIPHER",
 }
+
 
 def family_to_label(family: str) -> str:
     return FAMILY_TO_LABEL.get(family, "UNKNOWN")
@@ -144,22 +191,28 @@ def create_corpus_dataset(config: dict) -> DatasetDict:
     augmentation_enabled = config.get("augmentation", {}).get("enabled", False)
     if augmentation_enabled:
         from augment_dna import augment_dataset
+
         aug_multiplier = config["augmentation"].get("multiplier", 0.5)
         aug_strength = config["augmentation"].get("strength", 0.3)
         logger.info(f"Applying data augmentation: multiplier={aug_multiplier}, strength={aug_strength}")
         texts, labels, families, sources = augment_dataset(
-            texts, labels, families, sources,
+            texts,
+            labels,
+            families,
+            sources,
             multiplier=aug_multiplier,
             strength=aug_strength,
         )
         logger.info(f"Augmented dataset: {len(texts)} total samples")
 
-    ds = Dataset.from_dict({
-        "text": texts,
-        "label": labels,
-        "family": families,
-        "source": sources,
-    })
+    ds = Dataset.from_dict(
+        {
+            "text": texts,
+            "label": labels,
+            "family": families,
+            "source": sources,
+        }
+    )
 
     ds = ds.cast_column("label", ClassLabel(names=CLASS_NAMES))
 
@@ -167,6 +220,7 @@ def create_corpus_dataset(config: dict) -> DatasetDict:
         before = len(ds)
         ds = ds.map(lambda x, idx: {"__idx": idx}, with_indices=True)
         seen = set()
+
         def dedup_filter(batch):
             keep = []
             for text, idx in zip(batch["text"], batch["__idx"]):
@@ -176,6 +230,7 @@ def create_corpus_dataset(config: dict) -> DatasetDict:
                 else:
                     keep.append(False)
             return keep
+
         ds = ds.filter(dedup_filter, batched=True)
         ds = ds.remove_columns(["__idx"])
         logger.info(f"Deduplication: {before} → {len(ds)} samples")
@@ -189,11 +244,13 @@ def create_corpus_dataset(config: dict) -> DatasetDict:
         seed=config["training"]["seed"],
     )
 
-    result = DatasetDict({
-        "train": train_val["train"],
-        "val": train_val["test"],
-        "test": ds["test"],
-    })
+    result = DatasetDict(
+        {
+            "train": train_val["train"],
+            "val": train_val["test"],
+            "test": ds["test"],
+        }
+    )
 
     cols_to_drop = [c for c in ["family", "source"] if c in result["train"].column_names]
     for split in result:
@@ -207,6 +264,7 @@ def create_corpus_dataset(config: dict) -> DatasetDict:
 
 class DNADataCollator:
     """Collator that handles scalar labels separately from tokenizer outputs."""
+
     def __init__(self, tokenizer):
         self.tokenizer = tokenizer
 
@@ -296,7 +354,12 @@ def train_epoch(model, loader, optimizer, scheduler, device, grad_accum: int) ->
         outputs = model(**batch)
         loss = outputs.loss
 
-        if torch.isnan(loss) or torch.isinf(loss) or torch.isnan(outputs.logits).any() or torch.isinf(outputs.logits).any():
+        if (
+            torch.isnan(loss)
+            or torch.isinf(loss)
+            or torch.isnan(outputs.logits).any()
+            or torch.isinf(outputs.logits).any()
+        ):
             logger.warning(f"NaN/Inf loss at step {i}, skipping")
             skipped_losses += 1
             continue
@@ -460,7 +523,9 @@ def main():
         logger.info(f"Epoch {epoch}/{config['training']['num_epochs']}")
         train_loss = train_epoch(model, train_loader, optimizer, scheduler, device, grad_accum)
         val_metrics = evaluate(model, val_loader, device)
-        logger.info(f"  Train loss: {train_loss:.4f} | Val acc: {val_metrics['accuracy']:.4f} | Val f1: {val_metrics['f1']:.4f}")
+        logger.info(
+            f"  Train loss: {train_loss:.4f} | Val acc: {val_metrics['accuracy']:.4f} | Val f1: {val_metrics['f1']:.4f}"
+        )
 
         if val_metrics["f1"] > best_f1:
             best_f1 = val_metrics["f1"]

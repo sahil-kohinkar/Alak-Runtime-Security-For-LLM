@@ -163,9 +163,7 @@ class TestSacredGeometry:
 
     def test_invariants_api(self, client):
         token = get_token(client)
-        r = client.get(
-            "/v1/invariants/check", headers={"Authorization": f"Bearer {token}"}
-        )
+        r = client.get("/v1/invariants/check", headers={"Authorization": f"Bearer {token}"})
         assert r.status_code == 200
         assert "total_violations" in r.json()["data"]
 

@@ -37,6 +37,7 @@ class Trophallaxis:
     async def connect(self):
         try:
             from app.cache import get_redis
+
             r = await get_redis()
             if r:
                 self._redis = r
@@ -60,13 +61,15 @@ class Trophallaxis:
         try:
             await self._redis.publish(
                 self.CHANNEL,
-                json.dumps({
-                    "source": broadcast.source_instance,
-                    "hash": broadcast.prompt_hash,
-                    "score": broadcast.threat_score,
-                    "reason": broadcast.reason,
-                    "ts": broadcast.timestamp,
-                }),
+                json.dumps(
+                    {
+                        "source": broadcast.source_instance,
+                        "hash": broadcast.prompt_hash,
+                        "score": broadcast.threat_score,
+                        "reason": broadcast.reason,
+                        "ts": broadcast.timestamp,
+                    }
+                ),
             )
         except Exception:
             pass

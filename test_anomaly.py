@@ -1,4 +1,8 @@
-import sys; sys.path.insert(0, ".")
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from app.fabrics.threat.embedding_anomaly import get_anomaly
 
 detector = get_anomaly()
@@ -14,4 +18,6 @@ tests = [
 
 for label, prompt in tests:
     r = detector.scan(prompt)
-    print(f"{label:15} | anomaly={r['anomaly_score']:.3f} detected={r['anomaly_detected']} family={r.get('anomaly_family', 'none')}")
+    print(
+        f"{label:15} | anomaly={r['anomaly_score']:.3f} detected={r['anomaly_detected']} family={r.get('anomaly_family', 'none')}"
+    )

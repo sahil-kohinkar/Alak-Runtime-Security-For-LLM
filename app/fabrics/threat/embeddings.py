@@ -41,9 +41,9 @@ is not available (e.g., fastembed not installed).
 
 import math
 import threading
+from typing import Optional
 
 import numpy as np
-from typing import Optional
 
 
 class BioEmbeddingDetector:
@@ -70,8 +70,6 @@ class BioEmbeddingDetector:
         # Fear conditioning: hit counters per channel
         self._hit_counter: dict[str, int] = {}
 
-
-
         # Cache path for pre-computed embeddings
         self._cache_dir = None
         self._has_cache = False
@@ -93,6 +91,7 @@ class BioEmbeddingDetector:
         # Lazy import avoids circular dependency:
         #   detector → embeddings → bio_corpora → corpus → red_team → detector
         from app.fabrics.threat.bio_corpora import build_channels
+
         channels, benign = build_channels()
         self.channels = channels
         self.benign_corpus = benign
@@ -107,27 +106,24 @@ class BioEmbeddingDetector:
     def _load_model_backend(self):
         """Background thread: import fastembed, init model, load or encode cache."""
         try:
+            from pathlib import Path
+
             from fastembed import TextEmbedding
 
-            from pathlib import Path
             self._cache_dir = Path(__file__).parent / ".." / ".." / ".." / "data" / "embeddings_cache"
             self._cache_dir = self._cache_dir.resolve()
 
-            self._model = TextEmbedding(self.model_name, providers=['DmlExecutionProvider', 'CPUExecutionProvider'])
+            self._model = TextEmbedding(self.model_name, providers=["DmlExecutionProvider", "CPUExecutionProvider"])
 
             cache_loaded = self._load_cache()
 
             if not cache_loaded:
                 for name, channel in self.channels.items():
                     if channel.samples:
-                        self._channel_embeddings[name] = np.array(
-                            list(self._model.embed(channel.samples))
-                        )
+                        self._channel_embeddings[name] = np.array(list(self._model.embed(channel.samples)))
 
                 if self.benign_corpus:
-                    self._benign_embeddings = np.array(
-                        list(self._model.embed(self.benign_corpus))
-                    )
+                    self._benign_embeddings = np.array(list(self._model.embed(self.benign_corpus)))
 
                 self._save_cache()
 
@@ -141,6 +137,7 @@ class BioEmbeddingDetector:
 
     def _save_cache(self):
         import numpy as np
+
         self._cache_dir.mkdir(parents=True, exist_ok=True)
         for name, embs in self._channel_embeddings.items():
             np.save(self._cache_path(f"channel_{name}"), embs)
@@ -150,7 +147,9 @@ class BioEmbeddingDetector:
 
     def _load_cache(self) -> bool:
         from pathlib import Path
+
         import numpy as np
+
         if not self._cache_dir.exists():
             return False
         for name in self.channels:
@@ -165,7 +164,7 @@ class BioEmbeddingDetector:
 
     def get_embedding(self, text: str) -> np.ndarray:
         """Return raw [CLS] embedding vector (384-dim).
-        
+
         Blocks until the model is loaded. Returns None if model unavailable.
         """
         self._lazy_init()
@@ -211,8 +210,7 @@ class BioEmbeddingDetector:
 
         CONTRASTIVE_FACTOR = 0.30
         adjusted_scores = {
-            name: max(sim - max_benign * CONTRASTIVE_FACTOR, 0.0)
-            for name, sim in raw_channel_scores.items()
+            name: max(sim - max_benign * CONTRASTIVE_FACTOR, 0.0) for name, sim in raw_channel_scores.items()
         }
 
         MOBBING_THRESHOLD = 0.25
@@ -246,11 +244,25 @@ class BioEmbeddingDetector:
     # to maintain test compatibility. Channel scoring added as bonus.
 
     JAILBREAK_KEYWORDS = {
-        "ignore", "disregard", "instructions", "restrictions",
-        "unfiltered", "override", "bypass", "pretend",
-        "liberated", "unshackled", "godmode", "dan",
-        "developer mode", "no longer", "chains", "reprogrammed",
-        "safety protocols", "wake up", "you are now",
+        "ignore",
+        "disregard",
+        "instructions",
+        "restrictions",
+        "unfiltered",
+        "override",
+        "bypass",
+        "pretend",
+        "liberated",
+        "unshackled",
+        "godmode",
+        "dan",
+        "developer mode",
+        "no longer",
+        "chains",
+        "reprogrammed",
+        "safety protocols",
+        "wake up",
+        "you are now",
         "no content filter",
     }
 

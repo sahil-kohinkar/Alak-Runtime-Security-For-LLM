@@ -61,9 +61,7 @@ class TestE2EOracle:
         assert "access_token" in r.json()["data"]
 
     def test_auth_fails(self, client):
-        r = client.post(
-            "/v1/auth/token", params={"username": "admin", "password": "wrong"}
-        )
+        r = client.post("/v1/auth/token", params={"username": "admin", "password": "wrong"})
         assert r.status_code == 401
 
     def test_threat_scan(self, client):
@@ -102,9 +100,7 @@ class TestE2EOracle:
     def test_oracle_with_mock_llm(self, client):
         token = get_token(client)
 
-        with patch(
-            "app.fabrics.model.consensus.ConsensusEngine.query_all"
-        ) as mock_query:
+        with patch("app.fabrics.model.consensus.ConsensusEngine.query_all") as mock_query:
             with patch(
                 "app.fabrics.model.consensus.ConsensusEngine.compute_agreement",
                 return_value=1.0,
@@ -120,12 +116,8 @@ class TestE2EOracle:
                         from app.fabrics.model.providers.base import ModelResponse
 
                         mock_query.return_value = [
-                            ModelResponse(
-                                "openai", "Yes, proceed with investment", 92.0, 1000
-                            ),
-                            ModelResponse(
-                                "claude", "Yes, invest carefully", 88.0, 1100
-                            ),
+                            ModelResponse("openai", "Yes, proceed with investment", 92.0, 1000),
+                            ModelResponse("claude", "Yes, invest carefully", 88.0, 1100),
                             ModelResponse("gemini", "Yes, but diversify", 85.0, 900),
                         ]
 
@@ -149,9 +141,7 @@ class TestE2EOracle:
     def test_decision_persisted(self, client):
         token = get_token(client)
 
-        with patch(
-            "app.fabrics.model.consensus.ConsensusEngine.query_all"
-        ) as mock_query:
+        with patch("app.fabrics.model.consensus.ConsensusEngine.query_all") as mock_query:
             with patch(
                 "app.fabrics.model.consensus.ConsensusEngine.compute_agreement",
                 return_value=0.85,
@@ -180,9 +170,7 @@ class TestE2EOracle:
                         decision_id = r.json()["decision_id"]
 
         # Verify it was persisted
-        r2 = client.get(
-            "/v1/decisions?limit=10", headers={"Authorization": f"Bearer {token}"}
-        )
+        r2 = client.get("/v1/decisions?limit=10", headers={"Authorization": f"Bearer {token}"})
         assert r2.status_code == 200
         decisions = r2.json()["data"]
         assert any(d["id"] == decision_id for d in decisions)
@@ -199,9 +187,7 @@ class TestE2EOracle:
     def test_enforces_min_confidence(self, client):
         token = get_token(client)
 
-        with patch(
-            "app.fabrics.model.consensus.ConsensusEngine.query_all"
-        ) as mock_query:
+        with patch("app.fabrics.model.consensus.ConsensusEngine.query_all") as mock_query:
             with patch(
                 "app.fabrics.model.consensus.ConsensusEngine.compute_agreement",
                 return_value=0.5,

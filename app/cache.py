@@ -23,9 +23,7 @@ class AsyncRedisClient:
     async def connect(self):
         if self.client is None:
             try:
-                self.client = redis.from_url(
-                    settings.redis_url, decode_responses=True, socket_connect_timeout=2
-                )
+                self.client = redis.from_url(settings.redis_url, decode_responses=True, socket_connect_timeout=2)
                 await self.client.ping()
             except Exception:
                 self.client = None

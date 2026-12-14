@@ -7,9 +7,7 @@ from pydantic import BaseModel, Field
 class OracleRequest(BaseModel):
     prompt: str
     context: dict = Field(default_factory=dict)
-    model_preferences: list[str] = Field(
-        default_factory=lambda: ["opencode-flash", "opencode-mimo", "opencode-pro"]
-    )
+    model_preferences: list[str] = Field(default_factory=lambda: ["opencode-flash", "opencode-mimo", "opencode-pro"])
     min_confidence: int = 60
     evidence_limit: int = 10
 

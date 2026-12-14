@@ -65,9 +65,7 @@ class CounterfactualEngine:
                 "avg_strength_lost": round(conns["avg_strength"], 3),
                 "paths_broken": broken,
                 "confidence_loss_pct": round(min(broken * 5, 80), 1),
-                "risk_increase_pct": round(
-                    min(conns["connections"] * 4 + broken * 2, 90), 1
-                ),
+                "risk_increase_pct": round(min(conns["connections"] * 4 + broken * 2, 90), 1),
                 "dependency_breaks": conns["connections"],
             }
         else:

@@ -76,9 +76,7 @@ async def resolve_contestation(
     _: dict = Depends(verify_token),
 ):
     engine = ContestationEngine(db)
-    return Envelope(data=await engine.resolve(
-        contestation_id, status, updated_answer, 0, reviewer_notes
-    ))
+    return Envelope(data=await engine.resolve(contestation_id, status, updated_answer, 0, reviewer_notes))
 
 
 @router.get("/v1/compliance/contest/pending", response_model=Envelope, summary="List pending contestations")
@@ -88,15 +86,17 @@ async def pending_contestations(
 ):
     engine = ContestationEngine(db)
     result = await engine.list_pending()
-    return Envelope(data=[
-        {
-            "id": c.id,
-            "decision_id": c.decision_id,
-            "reason": c.challenge_reason,
-            "status": c.status,
-        }
-        for c in result
-    ])
+    return Envelope(
+        data=[
+            {
+                "id": c.id,
+                "decision_id": c.decision_id,
+                "reason": c.challenge_reason,
+                "status": c.status,
+            }
+            for c in result
+        ]
+    )
 
 
 @router.get("/v1/compliance/contest/stats", response_model=Envelope, summary="Get contestation stats")
@@ -152,37 +152,39 @@ async def soc2_readiness(
 async def compliance_coverage(
     _: dict = Depends(verify_token),
 ):
-    return Envelope(data={
-        "frameworks": {
-            "EU AI Act": {
-                "status": "implemented",
-                "version": "2024/1689",
-                "coverage_pct": 95,
+    return Envelope(
+        data={
+            "frameworks": {
+                "EU AI Act": {
+                    "status": "implemented",
+                    "version": "2024/1689",
+                    "coverage_pct": 95,
+                },
+                "NYC Local Law 144": {
+                    "status": "implemented",
+                    "version": "2023",
+                    "coverage_pct": 90,
+                },
+                "Colorado AI Act": {
+                    "status": "implemented",
+                    "version": "SB 205",
+                    "coverage_pct": 85,
+                },
+                "ISO 42001": {
+                    "status": "checklist_ready",
+                    "version": "2023",
+                    "coverage_pct": 80,
+                },
+                "SOC 2 Type II": {
+                    "status": "readiness_assessment",
+                    "version": "TSC 2017",
+                    "coverage_pct": 75,
+                },
             },
-            "NYC Local Law 144": {
-                "status": "implemented",
-                "version": "2023",
-                "coverage_pct": 90,
-            },
-            "Colorado AI Act": {
-                "status": "implemented",
-                "version": "SB 205",
-                "coverage_pct": 85,
-            },
-            "ISO 42001": {
-                "status": "checklist_ready",
-                "version": "2023",
-                "coverage_pct": 80,
-            },
-            "SOC 2 Type II": {
-                "status": "readiness_assessment",
-                "version": "TSC 2017",
-                "coverage_pct": 75,
-            },
-        },
-        "total_jurisdictions": 5,
-        "audit_ready": True,
-    })
+            "total_jurisdictions": 5,
+            "audit_ready": True,
+        }
+    )
 
 
 @router.get("/v1/compliance/audit-readiness", response_model=Envelope, summary="Check audit readiness")

@@ -15,9 +15,7 @@ class EventBus:
     """Lightweight pub/sub event bus. In-memory for MVP, NATS-ready interface for production."""
 
     def __init__(self):
-        self._subscribers: dict[str, list[Callable[[dict], Awaitable[None]]]] = (
-            defaultdict(list)
-        )
+        self._subscribers: dict[str, list[Callable[[dict], Awaitable[None]]]] = defaultdict(list)
 
     def subscribe(self, event_type: str, handler: Callable[[dict], Awaitable[None]]):
         """Register a handler for an event type."""

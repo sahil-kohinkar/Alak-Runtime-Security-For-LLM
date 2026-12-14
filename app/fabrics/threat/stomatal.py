@@ -18,14 +18,16 @@ from typing import Optional
 class StomatalControl:
     def __init__(self):
         self._lock = threading.Lock()
-        self._tenants: dict[str, dict] = defaultdict(lambda: {
-            "total_prompts": 0,
-            "blocked_count": 0,
-            "passed_count": 0,
-            "first_seen": time.time(),
-            "threshold_multiplier": 1.0,
-            "scan_depth": "standard",
-        })
+        self._tenants: dict[str, dict] = defaultdict(
+            lambda: {
+                "total_prompts": 0,
+                "blocked_count": 0,
+                "passed_count": 0,
+                "first_seen": time.time(),
+                "threshold_multiplier": 1.0,
+                "scan_depth": "standard",
+            }
+        )
 
     def record(self, tenant_id: str, blocked: bool):
         with self._lock:

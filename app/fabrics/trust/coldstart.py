@@ -163,9 +163,7 @@ class ColdStartHandler:
 
     def record_feedback(self, domain: str):
         """Track that feedback was given for this domain."""
-        self._domain_feedback_counts[domain] = (
-            self._domain_feedback_counts.get(domain, 0) + 1
-        )
+        self._domain_feedback_counts[domain] = self._domain_feedback_counts.get(domain, 0) + 1
 
     # ── Individual coldness scorers ──
 

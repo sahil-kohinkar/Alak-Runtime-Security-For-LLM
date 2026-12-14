@@ -17,12 +17,14 @@ class TestGraph:
         from app.routers.graph import graph_ingest
 
         mock_engine = MagicMock()
-        mock_engine.ingest_text = AsyncMock(return_value={
-            "entities_found": ["gdpr", "openai"],
-            "relations_added": 3,
-            "graph_nodes": 10,
-            "graph_edges": 5,
-        })
+        mock_engine.ingest_text = AsyncMock(
+            return_value={
+                "entities_found": ["gdpr", "openai"],
+                "relations_added": 3,
+                "graph_nodes": 10,
+                "graph_edges": 5,
+            }
+        )
 
         with patch("app.routers.graph.GraphIngestionEngine", return_value=mock_engine):
             result = await graph_ingest("test openai gdpr", MagicMock(), {"sub": "test"})
@@ -49,12 +51,14 @@ class TestGraph:
         from app.routers.graph import graph_influence
 
         mock_engine = MagicMock()
-        mock_engine.trace = AsyncMock(return_value={
-            "target": "gdpr",
-            "top_influencer": "openai",
-            "influence_score": 0.85,
-            "paths": [],
-        })
+        mock_engine.trace = AsyncMock(
+            return_value={
+                "target": "gdpr",
+                "top_influencer": "openai",
+                "influence_score": 0.85,
+                "paths": [],
+            }
+        )
 
         with patch("app.routers.graph.InfluenceEngine", return_value=mock_engine):
             result = await graph_influence("gdpr", "", MagicMock(), {"sub": "test"})
@@ -81,10 +85,12 @@ class TestGraph:
         from app.routers.graph import top_influencers
 
         mock_engine = MagicMock()
-        mock_engine.top_influencers = AsyncMock(return_value=[
-            {"entity": "openai", "influence": 0.95},
-            {"entity": "gdpr", "influence": 0.90},
-        ])
+        mock_engine.top_influencers = AsyncMock(
+            return_value=[
+                {"entity": "openai", "influence": 0.95},
+                {"entity": "gdpr", "influence": 0.90},
+            ]
+        )
 
         with patch("app.routers.graph.InfluenceEngine", return_value=mock_engine):
             result = await top_influencers(5, MagicMock(), {"sub": "test"})
@@ -111,10 +117,12 @@ class TestGraph:
         from app.routers.graph import hidden_drivers
 
         mock_engine = MagicMock()
-        mock_engine.hidden_drivers = AsyncMock(return_value={
-            "target": "gdpr",
-            "drivers": [{"entity": "api_subprocessors", "hops": 2}],
-        })
+        mock_engine.hidden_drivers = AsyncMock(
+            return_value={
+                "target": "gdpr",
+                "drivers": [{"entity": "api_subprocessors", "hops": 2}],
+            }
+        )
 
         with patch("app.routers.graph.InfluenceEngine", return_value=mock_engine):
             result = await hidden_drivers("gdpr", 2, MagicMock(), {"sub": "test"})
@@ -128,9 +136,11 @@ class TestGraph:
         from app.routers.graph import graph_decay
 
         mock_engine = MagicMock()
-        mock_engine.decaying_relationships = AsyncMock(return_value=[
-            {"source": "openai", "target": "pii", "current_weight": 0.3},
-        ])
+        mock_engine.decaying_relationships = AsyncMock(
+            return_value=[
+                {"source": "openai", "target": "pii", "current_weight": 0.3},
+            ]
+        )
 
         with patch("app.routers.graph.DecayEngine", return_value=mock_engine):
             result = await graph_decay(0.5, MagicMock(), {"sub": "test"})
@@ -144,9 +154,13 @@ class TestGraph:
         from app.routers.graph import verify_relationship
 
         mock_engine = MagicMock()
-        mock_engine.verify_relationship = AsyncMock(return_value={
-            "source": "openai", "target": "gdpr", "fresh": True,
-        })
+        mock_engine.verify_relationship = AsyncMock(
+            return_value={
+                "source": "openai",
+                "target": "gdpr",
+                "fresh": True,
+            }
+        )
 
         with patch("app.routers.graph.DecayEngine", return_value=mock_engine):
             result = await verify_relationship("openai", "gdpr", MagicMock(), {"sub": "test"})
@@ -160,9 +174,13 @@ class TestGraph:
         from app.routers.graph import predict_decay
 
         mock_engine = MagicMock()
-        mock_engine.predict_failure = AsyncMock(return_value={
-            "source": "openai", "target": "gdpr", "days_to_failure": 120,
-        })
+        mock_engine.predict_failure = AsyncMock(
+            return_value={
+                "source": "openai",
+                "target": "gdpr",
+                "days_to_failure": 120,
+            }
+        )
 
         with patch("app.routers.graph.DecayEngine", return_value=mock_engine):
             result = await predict_decay("openai", "gdpr", MagicMock(), {"sub": "test"})
@@ -176,9 +194,13 @@ class TestGraph:
         from app.routers.graph import counterfactual_node
 
         mock_engine = MagicMock()
-        mock_engine.remove_node_impact = AsyncMock(return_value={
-            "removed_node": "openai", "impact": "high", "connections": 5,
-        })
+        mock_engine.remove_node_impact = AsyncMock(
+            return_value={
+                "removed_node": "openai",
+                "impact": "high",
+                "connections": 5,
+            }
+        )
 
         with patch("app.routers.graph.CounterfactualEngine", return_value=mock_engine):
             result = await counterfactual_node("openai", MagicMock(), {"sub": "test"})
@@ -192,9 +214,13 @@ class TestGraph:
         from app.routers.graph import counterfactual_edge
 
         mock_engine = MagicMock()
-        mock_engine.edge_removal_impact = AsyncMock(return_value={
-            "source": "openai", "target": "gdpr", "impact": "medium",
-        })
+        mock_engine.edge_removal_impact = AsyncMock(
+            return_value={
+                "source": "openai",
+                "target": "gdpr",
+                "impact": "medium",
+            }
+        )
 
         with patch("app.routers.graph.CounterfactualEngine", return_value=mock_engine):
             result = await counterfactual_edge("openai", "gdpr", MagicMock(), {"sub": "test"})
@@ -208,9 +234,12 @@ class TestGraph:
         from app.routers.graph import weakest_link
 
         mock_engine = MagicMock()
-        mock_engine.weakest_link = AsyncMock(return_value={
-            "weakest_node": "api_subprocessors", "strength": 0.4,
-        })
+        mock_engine.weakest_link = AsyncMock(
+            return_value={
+                "weakest_node": "api_subprocessors",
+                "strength": 0.4,
+            }
+        )
 
         with patch("app.routers.graph.CounterfactualEngine", return_value=mock_engine):
             result = await weakest_link(MagicMock(), {"sub": "test"})
@@ -224,14 +253,26 @@ class TestGraph:
         from app.routers.graph import record_temporal_edge
 
         mock_pg = MagicMock()
-        mock_pg.record_temporal_edge = AsyncMock(return_value={
-            "id": "edge-1", "source": "openai", "target": "gdpr", "version": 1,
-        })
+        mock_pg.record_temporal_edge = AsyncMock(
+            return_value={
+                "id": "edge-1",
+                "source": "openai",
+                "target": "gdpr",
+                "version": 1,
+            }
+        )
 
         with patch("app.routers.graph.PowerGraphV2", return_value=mock_pg):
             result = await record_temporal_edge(
-                "openai", "gdpr", "RELATED_TO", 0.5, 0.5, 0.02,
-                MagicMock(), AsyncMock(), {"sub": "test"},
+                "openai",
+                "gdpr",
+                "RELATED_TO",
+                0.5,
+                0.5,
+                0.02,
+                MagicMock(),
+                AsyncMock(),
+                {"sub": "test"},
             )
 
         assert result.data["source"] == "openai"
@@ -243,10 +284,12 @@ class TestGraph:
         from app.routers.graph import edge_history
 
         mock_pg = MagicMock()
-        mock_pg.get_edge_history = AsyncMock(return_value=[
-            {"id": "e1", "version": 2, "weight": 0.8, "active": True},
-            {"id": "e2", "version": 1, "weight": 0.5, "active": False},
-        ])
+        mock_pg.get_edge_history = AsyncMock(
+            return_value=[
+                {"id": "e1", "version": 2, "weight": 0.8, "active": True},
+                {"id": "e2", "version": 1, "weight": 0.5, "active": False},
+            ]
+        )
 
         with patch("app.routers.graph.PowerGraphV2", return_value=mock_pg):
             result = await edge_history("openai", "gdpr", MagicMock(), AsyncMock(), {"sub": "test"})
@@ -260,9 +303,14 @@ class TestGraph:
         from app.routers.graph import graph_drift
 
         mock_pg = MagicMock()
-        mock_pg.detect_graph_drift = AsyncMock(return_value={
-            "status": "stable", "drift_detected": False, "nodes": 10, "edges": 5,
-        })
+        mock_pg.detect_graph_drift = AsyncMock(
+            return_value={
+                "status": "stable",
+                "drift_detected": False,
+                "nodes": 10,
+                "edges": 5,
+            }
+        )
 
         with patch("app.routers.graph.PowerGraphV2", return_value=mock_pg):
             result = await graph_drift(MagicMock(), AsyncMock(), {"sub": "test"})
@@ -276,10 +324,12 @@ class TestGraph:
         from app.routers.graph import influence_rankings
 
         mock_pg = MagicMock()
-        mock_pg.get_influence_rankings = AsyncMock(return_value=[
-            {"node_id": "openai", "influence_score": 0.95},
-            {"node_id": "gdpr", "influence_score": 0.88},
-        ])
+        mock_pg.get_influence_rankings = AsyncMock(
+            return_value=[
+                {"node_id": "openai", "influence_score": 0.95},
+                {"node_id": "gdpr", "influence_score": 0.88},
+            ]
+        )
 
         with patch("app.routers.graph.PowerGraph", return_value=mock_pg):
             result = await influence_rankings(10, MagicMock(), {"sub": "test"})
@@ -293,10 +343,12 @@ class TestGraph:
         from app.routers.graph import graph_dependencies
 
         mock_pg = MagicMock()
-        mock_pg.trace_dependencies = AsyncMock(return_value={
-            "decision_id": "dec-1",
-            "dependencies": [{"source": "Evidence:ev-1", "chain_strength": 0.85}],
-        })
+        mock_pg.trace_dependencies = AsyncMock(
+            return_value={
+                "decision_id": "dec-1",
+                "dependencies": [{"source": "Evidence:ev-1", "chain_strength": 0.85}],
+            }
+        )
 
         with patch("app.routers.graph.PowerGraph", return_value=mock_pg):
             result = await graph_dependencies("dec-1", MagicMock(), {"sub": "test"})
@@ -310,11 +362,13 @@ class TestGraph:
         from app.routers.graph import decision_lineage
 
         mock_pg = MagicMock()
-        mock_pg.get_decision_lineage = AsyncMock(return_value={
-            "decision_id": "dec-1",
-            "dependencies": [],
-            "mode": "graph_native",
-        })
+        mock_pg.get_decision_lineage = AsyncMock(
+            return_value={
+                "decision_id": "dec-1",
+                "dependencies": [],
+                "mode": "graph_native",
+            }
+        )
 
         with patch("app.routers.graph.PowerGraph", return_value=mock_pg):
             result = await decision_lineage("dec-1", MagicMock(), {"sub": "test"})

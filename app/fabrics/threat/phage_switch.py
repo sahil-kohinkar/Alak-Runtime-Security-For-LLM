@@ -15,7 +15,7 @@ attack vector is auto-blocked in <1ms without running any other filter.
 import hashlib
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Optional
 
 
@@ -66,9 +66,12 @@ class PhageLambdaSwitch:
                     self._blocked_hashes.add(ph)
             else:
                 self._entries[ph] = ImmuneEntry(
-                    prompt_hash=ph, family=family,
-                    first_seen=now, last_seen=now,
-                    state="SEEN_ONCE", block_count=1,
+                    prompt_hash=ph,
+                    family=family,
+                    first_seen=now,
+                    last_seen=now,
+                    state="SEEN_ONCE",
+                    block_count=1,
                 )
 
     def greenlist(self, prompt: str):

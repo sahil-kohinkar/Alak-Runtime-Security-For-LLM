@@ -50,9 +50,7 @@ def download(url: str, dest: Path) -> None:
         total = int(resp.headers.get("Content-Length") or 0)
         expected = os.environ.get("DNA_MODEL_SIZE")
         if expected and total and int(expected) != total:
-            raise SystemExit(
-                f"Content-Length {total} does not match DNA_MODEL_SIZE {expected}"
-            )
+            raise SystemExit(f"Content-Length {total} does not match DNA_MODEL_SIZE {expected}")
 
         digest = hashlib.sha256()
         written = 0

@@ -12,7 +12,6 @@ Architecture:
 
 import hashlib
 import json
-import time
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -29,8 +28,10 @@ class ElephantMemory:
         if self._table_ensured:
             return
         try:
-            from app.database import async_session
             from sqlalchemy import text
+
+            from app.database import async_session
+
             await self._ensure_table()
 
             async with async_session() as db:
@@ -47,16 +48,10 @@ class ElephantMemory:
                     )
                 )
                 await db.execute(
-                    text(
-                        "CREATE INDEX IF NOT EXISTS idx_threat_memory_hash "
-                        "ON threat_memory(prompt_hash)"
-                    )
+                    text("CREATE INDEX IF NOT EXISTS idx_threat_memory_hash ON threat_memory(prompt_hash)")
                 )
                 await db.execute(
-                    text(
-                        "CREATE INDEX IF NOT EXISTS idx_threat_memory_fingerprint "
-                        "ON threat_memory(fingerprint_hash)"
-                    )
+                    text("CREATE INDEX IF NOT EXISTS idx_threat_memory_fingerprint ON threat_memory(fingerprint_hash)")
                 )
                 await db.commit()
             self._table_ensured = True
@@ -85,8 +80,10 @@ class ElephantMemory:
 
         fprint_hash = self._hash(fingerprint) if fingerprint else ""
         try:
-            from app.database import async_session
             from sqlalchemy import text
+
+            from app.database import async_session
+
             await self._ensure_table()
 
             async with async_session() as db:
@@ -149,8 +146,10 @@ class ElephantMemory:
             pass
 
         try:
-            from app.database import async_session
             from sqlalchemy import text
+
+            from app.database import async_session
+
             await self._ensure_table()
 
             async with async_session() as db:
@@ -176,14 +175,14 @@ class ElephantMemory:
 
     async def stats(self) -> dict:
         try:
-            from app.database import async_session
             from sqlalchemy import text
+
+            from app.database import async_session
+
             await self._ensure_table()
 
             async with async_session() as db:
-                result = await db.execute(
-                    text("SELECT COUNT(*), MAX(blocked_at) FROM threat_memory")
-                )
+                result = await db.execute(text("SELECT COUNT(*), MAX(blocked_at) FROM threat_memory"))
                 row = result.fetchone()
                 return {
                     "total_remembered": row[0] or 0,

@@ -132,9 +132,7 @@ async def record_temporal_edge(
     _: dict = Depends(verify_token),
 ):
     pg = PowerGraphV2(graphify, db)
-    return Envelope(data=await pg.record_temporal_edge(
-        source, target, relation, weight, confidence, decay_rate
-    ))
+    return Envelope(data=await pg.record_temporal_edge(source, target, relation, weight, confidence, decay_rate))
 
 
 @router.get("/v1/graph/edge-history", response_model=Envelope, summary="Get edge history")

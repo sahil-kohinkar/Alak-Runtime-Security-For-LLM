@@ -153,18 +153,12 @@ async def change_password(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    if not bcrypt.checkpw(
-        body.current_password.encode(), user.hashed_password.encode()
-    ):
+    if not bcrypt.checkpw(body.current_password.encode(), user.hashed_password.encode()):
         raise HTTPException(status_code=400, detail="Current password is incorrect")
 
     if len(body.new_password) < 8:
-        raise HTTPException(
-            status_code=400, detail="New password must be at least 8 characters"
-        )
+        raise HTTPException(status_code=400, detail="New password must be at least 8 characters")
 
-    user.hashed_password = bcrypt.hashpw(
-        body.new_password.encode(), bcrypt.gensalt()
-    ).decode()
+    user.hashed_password = bcrypt.hashpw(body.new_password.encode(), bcrypt.gensalt()).decode()
     await db.commit()
     return {"detail": "Password changed"}

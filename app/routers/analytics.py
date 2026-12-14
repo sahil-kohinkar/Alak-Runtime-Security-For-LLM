@@ -86,25 +86,27 @@ async def list_domains(
     _: dict = Depends(verify_token),
 ):
     DomainPackEngine(Graphify())
-    return Envelope(data={
-        "domains": [
-            {
-                "name": "finance",
-                "risk_sensitivity": 0.75,
-                "regulations": ["RBI", "SEBI", "SEC", "GDPR"],
-            },
-            {
-                "name": "legal",
-                "risk_sensitivity": 0.85,
-                "regulations": ["GDPR", "CCPA", "DPDP Act"],
-            },
-            {
-                "name": "medical",
-                "risk_sensitivity": 0.95,
-                "regulations": ["HIPAA", "FDA"],
-            },
-        ]
-    })
+    return Envelope(
+        data={
+            "domains": [
+                {
+                    "name": "finance",
+                    "risk_sensitivity": 0.75,
+                    "regulations": ["RBI", "SEBI", "SEC", "GDPR"],
+                },
+                {
+                    "name": "legal",
+                    "risk_sensitivity": 0.85,
+                    "regulations": ["GDPR", "CCPA", "DPDP Act"],
+                },
+                {
+                    "name": "medical",
+                    "risk_sensitivity": 0.95,
+                    "regulations": ["HIPAA", "FDA"],
+                },
+            ]
+        }
+    )
 
 
 @router.get("/v1/dhumavati/stats", response_model=Envelope, summary="Get Dhumavati stats")

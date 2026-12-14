@@ -29,9 +29,7 @@ async def oracle_websocket(websocket: WebSocket):
         try:
             await verify_token_ws(token)
         except Exception as e:
-            await websocket.send_json(
-                {"type": "error", "message": f"Auth failed: {str(e)}"}
-            )
+            await websocket.send_json({"type": "error", "message": f"Auth failed: {str(e)}"})
             await websocket.close()
             return
 
@@ -39,9 +37,7 @@ async def oracle_websocket(websocket: WebSocket):
         context = msg.get("context", {})
 
         if not prompt:
-            await websocket.send_json(
-                {"type": "error", "message": "No prompt provided"}
-            )
+            await websocket.send_json({"type": "error", "message": "No prompt provided"})
             await websocket.close()
             return
 
@@ -50,9 +46,7 @@ async def oracle_websocket(websocket: WebSocket):
         get_fusion()
 
         # Step 1: Threat scan
-        await websocket.send_json(
-            {"type": "progress", "step": "threat_scan", "data": {"status": "scanning"}}
-        )
+        await websocket.send_json({"type": "progress", "step": "threat_scan", "data": {"status": "scanning"}})
         from app.di import get_fusion
 
         threat = get_threat()
@@ -69,16 +63,12 @@ async def oracle_websocket(websocket: WebSocket):
         )
 
         if not threat_result["safe"]:
-            await websocket.send_json(
-                {"type": "error", "message": "Prompt blocked by threat detection"}
-            )
+            await websocket.send_json({"type": "error", "message": "Prompt blocked by threat detection"})
             await websocket.close()
             return
 
         # Step 2: Knowledge
-        await websocket.send_json(
-            {"type": "progress", "step": "knowledge", "data": {"status": "gathering"}}
-        )
+        await websocket.send_json({"type": "progress", "step": "knowledge", "data": {"status": "gathering"}})
         graphify = get_graphify()
         knowledge_result = graphify.search_relevant(prompt)
         await websocket.send_json(
@@ -112,9 +102,7 @@ async def oracle_websocket(websocket: WebSocket):
         )
 
         # Tier 1
-        t1_results = await consensus.query_all(
-            prompt, model_context, providers=["opencode-flash"]
-        )
+        t1_results = await consensus.query_all(prompt, model_context, providers=["opencode-flash"])
         if t1_results:
             r = t1_results[0]
             await websocket.send_json(
@@ -153,9 +141,7 @@ async def oracle_websocket(websocket: WebSocket):
                 }
             )
 
-            t2_results = await consensus.query_all(
-                prompt, model_context, providers=["opencode-mimo", "opencode-pro"]
-            )
+            t2_results = await consensus.query_all(prompt, model_context, providers=["opencode-mimo", "opencode-pro"])
             for r in t2_results:
                 await websocket.send_json(
                     {

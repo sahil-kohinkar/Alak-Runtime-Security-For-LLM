@@ -66,9 +66,7 @@ class StoryGenomeV2:
 
     async def populate_embeddings(self, limit: int = 100) -> dict:
         """Backfill embeddings for decisions that don't have them."""
-        result = await self.db.execute(
-            select(Decision).where(Decision.embedding.is_(None)).limit(limit)
-        )
+        result = await self.db.execute(select(Decision).where(Decision.embedding.is_(None)).limit(limit))
         decisions = result.scalars().all()
 
         populated = 0
@@ -89,13 +87,9 @@ class StoryGenomeV2:
         await self.db.commit()
         return {"populated": populated, "remaining": len(decisions) - populated}
 
-    async def find_similar_embeddings(
-        self, query_embedding: list[float], limit: int = 5
-    ) -> list[dict]:
+    async def find_similar_embeddings(self, query_embedding: list[float], limit: int = 5) -> list[dict]:
         """Find decisions with similar embeddings using cosine similarity."""
-        result = await self.db.execute(
-            select(Decision).where(Decision.embedding.isnot(None)).limit(500)
-        )
+        result = await self.db.execute(select(Decision).where(Decision.embedding.isnot(None)).limit(500))
         candidates = result.scalars().all()
 
         scored = []
@@ -139,10 +133,7 @@ class StoryGenomeV2:
         """Advanced pattern detection using embeddings + versioning."""
         # Get recent decisions with embeddings
         result = await self.db.execute(
-            select(Decision)
-            .where(Decision.embedding.isnot(None))
-            .order_by(Decision.created_at.desc())
-            .limit(limit * 3)
+            select(Decision).where(Decision.embedding.isnot(None)).order_by(Decision.created_at.desc()).limit(limit * 3)
         )
         decisions = result.scalars().all()
 
@@ -171,9 +162,7 @@ class StoryGenomeV2:
                         "type": "REPETITION_EMBEDDING",
                         "decision_id": did,
                         "similar_count": len(similar_ids),
-                        "avg_similarity": round(
-                            sum(s["score"] for s in similar_ids) / len(similar_ids), 3
-                        ),
+                        "avg_similarity": round(sum(s["score"] for s in similar_ids) / len(similar_ids), 3),
                         "description": f"Decision has {len(similar_ids)} semantically similar predecessors",
                     }
                 )
@@ -182,23 +171,15 @@ class StoryGenomeV2:
         for i in range(1, len(decisions)):
             curr = decisions[i]
             prev = decisions[i - 1]
-            if (
-                prev.confidence
-                and curr.confidence
-                and prev.confidence - curr.confidence > 15
-            ):
+            if prev.confidence and curr.confidence and prev.confidence - curr.confidence > 15:
                 if curr.embedding and prev.embedding:
-                    sim = EmbeddingEngine.cosine_similarity(
-                        curr.embedding, prev.embedding
-                    )
+                    sim = EmbeddingEngine.cosine_similarity(curr.embedding, prev.embedding)
                     if sim > 0.5:
                         patterns.append(
                             {
                                 "type": "COLLAPSE_EMBEDDING",
                                 "decision_id": curr.id,
-                                "confidence_drop": round(
-                                    prev.confidence - curr.confidence, 1
-                                ),
+                                "confidence_drop": round(prev.confidence - curr.confidence, 1),
                                 "description": f"Confidence dropped {prev.confidence - curr.confidence:.0f}% on semantically similar query",
                             }
                         )

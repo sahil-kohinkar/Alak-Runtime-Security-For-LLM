@@ -29,9 +29,7 @@ from app.workflow.webhook import WebhookDelivery, WebhookSubscription  # noqa: F
 engine = create_async_engine(
     settings.database_url,
     echo=False,
-    connect_args={"check_same_thread": False, "timeout": 30}
-    if "sqlite" in settings.database_url
-    else {},
+    connect_args={"check_same_thread": False, "timeout": 30} if "sqlite" in settings.database_url else {},
     pool_pre_ping=True,
 )
 

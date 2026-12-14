@@ -64,19 +64,21 @@ async def health():
 
 @router.get("/v1/version", response_model=Envelope, summary="Get platform version")
 async def platform_version():
-    return Envelope(data={
-        "version": "0.3.0",
-        "api_version": "v1",
-        "deprecation_policy": "6 months notice for breaking changes",
-        "lts": "v1 guaranteed stable through 2027",
-        "compatible_sdks": [
-            "python>=0.2.0",
-            "typescript>=0.2.0",
-            "go>=0.1.0",
-            "rust>=0.1.0",
-            "java>=0.1.0",
-        ],
-    })
+    return Envelope(
+        data={
+            "version": "0.3.0",
+            "api_version": "v1",
+            "deprecation_policy": "6 months notice for breaking changes",
+            "lts": "v1 guaranteed stable through 2027",
+            "compatible_sdks": [
+                "python>=0.2.0",
+                "typescript>=0.2.0",
+                "go>=0.1.0",
+                "rust>=0.1.0",
+                "java>=0.1.0",
+            ],
+        }
+    )
 
 
 @router.get("/metrics", summary="Prometheus metrics endpoint")

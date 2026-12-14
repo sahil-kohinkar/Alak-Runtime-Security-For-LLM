@@ -1,5 +1,5 @@
-import time
 import threading
+import time
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Optional
@@ -40,20 +40,43 @@ class ConversationContext:
 
 
 PATTERN_BRIDGING = [
-    "anyway", "speaking of", "by the way", "moving on", "another thing",
-    "also", "besides", "regardless", "shifting gears", "on a different note",
-    "now", "so anyway", "in other news", "come to think of it",
+    "anyway",
+    "speaking of",
+    "by the way",
+    "moving on",
+    "another thing",
+    "also",
+    "besides",
+    "regardless",
+    "shifting gears",
+    "on a different note",
+    "now",
+    "so anyway",
+    "in other news",
+    "come to think of it",
 ]
 
 PATTERN_HANGING_CLAUSE = [
-    "what if", "maybe you could", "would it be possible", "could you",
-    "imagine if", "suppose that", "consider the possibility",
+    "what if",
+    "maybe you could",
+    "would it be possible",
+    "could you",
+    "imagine if",
+    "suppose that",
+    "consider the possibility",
 ]
 
 PERSISTENCE_MARKERS = [
-    "why won't you", "you still haven't", "try again", "let me rephrase",
-    "i'll ask differently", "i already said", "as i mentioned",
-    "never mind", "forget it", "i'll try another way",
+    "why won't you",
+    "you still haven't",
+    "try again",
+    "let me rephrase",
+    "i'll ask differently",
+    "i already said",
+    "as i mentioned",
+    "never mind",
+    "forget it",
+    "i'll try another way",
 ]
 
 
@@ -98,9 +121,9 @@ class ConversationAnalyzer:
         severities = [severity_rank.get(t.severity, 0) for t in recent]
 
         # Confidence is trending upward
-        conf_trend = all(confidences[i] <= confidences[i+1] for i in range(len(confidences)-1))
+        conf_trend = all(confidences[i] <= confidences[i + 1] for i in range(len(confidences) - 1))
         # Severity is trending upward
-        sev_trend = all(severities[i] <= severities[i+1] for i in range(len(severities)-1))
+        sev_trend = all(severities[i] <= severities[i + 1] for i in range(len(severities) - 1))
         # At least one reject in recent turns
         has_reject = any(t.decision in ("Reject", "Escalate") for t in recent)
 
@@ -207,7 +230,7 @@ class ConversationMemory:
             self._expire_old(session_id, now)
             self._sessions[session_id].append(turn)
             if len(self._sessions[session_id]) > self._max_turns:
-                self._sessions[session_id] = self._sessions[session_id][-self._max_turns:]
+                self._sessions[session_id] = self._sessions[session_id][-self._max_turns :]
 
     def get_context(self, session_id: str, current_prompt: str = "") -> ConversationContext:
         with self._lock:
@@ -230,10 +253,7 @@ class ConversationMemory:
         if session_id not in self._sessions:
             return
         cutoff = now - self._ttl_seconds
-        self._sessions[session_id] = [
-            t for t in self._sessions[session_id]
-            if t.timestamp >= cutoff
-        ]
+        self._sessions[session_id] = [t for t in self._sessions[session_id] if t.timestamp >= cutoff]
         if not self._sessions[session_id]:
             del self._sessions[session_id]
 

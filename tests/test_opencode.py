@@ -21,9 +21,7 @@ class TestOpenCodeProvider:
 
     def test_parse_decision_format(self):
         p = OpenCodeProvider()
-        answer, conf = p._parse(
-            "DECISION: Yes, invest\nCONFIDENCE: 92\nREASONING: strong signal"
-        )
+        answer, conf = p._parse("DECISION: Yes, invest\nCONFIDENCE: 92\nREASONING: strong signal")
         assert answer == "Yes, invest"
         assert conf == 92.0
 

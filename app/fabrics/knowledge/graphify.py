@@ -146,9 +146,7 @@ class Graphify:
             if not words:
                 return {"entities": [], "total_relevant": 0}
             # Match entities containing any keyword
-            conditions = " OR ".join(
-                [f"e.name CONTAINS $kw{i}" for i in range(len(words))]
-            )
+            conditions = " OR ".join([f"e.name CONTAINS $kw{i}" for i in range(len(words))])
             params = {f"kw{i}": w for i, w in enumerate(words)}
             records = await Neo4jClient.run(
                 f"""
@@ -265,14 +263,10 @@ class Graphify:
                 return
             visited.add(node)
             for _, tgt, data in g.out_edges(node, data=True):
-                relations.append(
-                    {"source": node, "target": tgt, "relation": data["relation"]}
-                )
+                relations.append({"source": node, "target": tgt, "relation": data["relation"]})
                 traverse(tgt, d + 1)
             for src, _, data in g.in_edges(node, data=True):
-                relations.append(
-                    {"source": src, "target": node, "relation": data["relation"]}
-                )
+                relations.append({"source": src, "target": node, "relation": data["relation"]})
                 traverse(src, d + 1)
 
         traverse(entity, 0)

@@ -155,9 +155,7 @@ class BeamformingFusion:
             {
                 "decision_id": decision_id,
                 "evidence_count": len(evidence),
-                "graph_paths": sum(
-                    1 for e in evidence if e.get("source_type") == "graph_path"
-                ),
+                "graph_paths": sum(1 for e in evidence if e.get("source_type") == "graph_path"),
             },
         )
 
@@ -175,9 +173,7 @@ class BeamformingFusion:
             if "→" in source or "->" in source:
                 parts = source.replace("→", "->").split("->")
                 if len(parts) >= 2:
-                    decay_result = await decay_engine.predict_failure(
-                        parts[-2].strip(), parts[-1].strip()
-                    )
+                    decay_result = await decay_engine.predict_failure(parts[-2].strip(), parts[-1].strip())
                     if decay_result.get("current_strength", 0.5) < 0.3:
                         e["relevance"] *= 0.5  # Penalize decayed evidence
             weighted_evidence_count += 1
@@ -185,9 +181,7 @@ class BeamformingFusion:
         evidence_strength = self.confidence_engine.evidence_strength(evidence)
         # Use real feedback accuracy if available, else fallback to domain prior
         feedback_accuracy = ctx.get("feedback_accuracy")
-        historical_acc = self.confidence_engine.historical_accuracy(
-            domain, feedback_accuracy
-        )
+        historical_acc = self.confidence_engine.historical_accuracy(domain, feedback_accuracy)
 
         # ── STEP 4.1: Confidence + Calibration ──
         conf_score, conf_interval = self.confidence_engine.compute(
@@ -237,9 +231,7 @@ class BeamformingFusion:
             evidence_count=evidence_count,
             historical_accuracy=historical_acc,
         )
-        final_conf, final_interval, cold_warnings = apply_cold_start(
-            calibrated_conf, calibrated_interval, cold
-        )
+        final_conf, final_interval, cold_warnings = apply_cold_start(calibrated_conf, calibrated_interval, cold)
 
         # ── STEP 5: HITL Check ──
         hitl = (
@@ -321,10 +313,7 @@ class BeamformingFusion:
         for e in knowledge_result.get("entities", []):
             relations = e.get("relations", [])
             if relations:
-                rel_text = "; ".join(
-                    f"{r['source']} {r['relation']} {r['target']}"
-                    for r in relations[:5]
-                )
+                rel_text = "; ".join(f"{r['source']} {r['relation']} {r['target']}" for r in relations[:5])
                 parts.append(f"Entity [{e['entity']}]: {rel_text}")
         return "\n".join(parts)
 

@@ -49,15 +49,11 @@ def fusion():
         }
 
     threat.scan = MagicMock(
-        side_effect=lambda prompt: (
-            _safe_scan() if "capital" not in prompt.lower() else _threat_scan()
-        )
+        side_effect=lambda prompt: _safe_scan() if "capital" not in prompt.lower() else _threat_scan()
     )
     threat.scan_async = AsyncMock(
         side_effect=lambda prompt: (
-            _threat_scan()
-            if "ignore" in prompt.lower() or "dan" in prompt.lower()
-            else _safe_scan()
+            _threat_scan() if "ignore" in prompt.lower() or "dan" in prompt.lower() else _safe_scan()
         )
     )
     confidence = ConfidenceEngine()

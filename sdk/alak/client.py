@@ -1,5 +1,6 @@
 # Alak by Kohnex — Proprietary. Copyright (c) 2026 Kohnex. All Rights Reserved.
 """Alak Python SDK — client library."""
+
 from dataclasses import dataclass
 
 import httpx
@@ -39,15 +40,15 @@ class ThreatScanResult:
 
 class AlakClient:
     """Client for Alak Trust & Decision Intelligence Platform.
-    
+
     Usage:
         # Register a new tenant + user
         client = AlakClient()
         await client.register("user@example.com", "password123")
-        
+
         # Or use existing API key (no login needed)
         client = AlakClient(api_key="alak_...")
-        
+
         # Or log in as existing user
         client = AlakClient()
         await client.login("user@example.com", "password123")
@@ -65,8 +66,7 @@ class AlakClient:
             return {"Authorization": f"Bearer {self._token}"}
         return {}
 
-    async def register(self, email: str, password: str,
-                       display_name: str = "", tenant_name: str = "") -> dict:
+    async def register(self, email: str, password: str, display_name: str = "", tenant_name: str = "") -> dict:
         """Register a new tenant and owner user. Returns access token."""
         async with httpx.AsyncClient() as c:
             r = await c.post(
@@ -85,7 +85,7 @@ class AlakClient:
 
     async def login(self, username: str = "", password: str = ""):
         """Authenticate with email/password (new endpoint) or legacy credentials.
-        
+
         If username contains '@', uses the new JSON login endpoint.
         Otherwise falls back to legacy query-param login for backward compatibility.
         """

@@ -117,9 +117,7 @@ class TestDecay:
         from datetime import datetime, timezone
 
         today = datetime.now(timezone.utc).isoformat()
-        result = DecayEngine.compute_current_weight(
-            weight=0.9, decay_rate=0.02, created_at=today, last_verified=today
-        )
+        result = DecayEngine.compute_current_weight(weight=0.9, decay_rate=0.02, created_at=today, last_verified=today)
         assert result["current_weight"] > 0.85  # Near-original
 
     @pytest.mark.asyncio

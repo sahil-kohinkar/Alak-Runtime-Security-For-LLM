@@ -8,18 +8,30 @@ Endpoints:
   GET  /v1/metrics        — Runtime metrics
 """
 
-import os, sys, time, threading, warnings
+import os
+import sys
+import threading
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from fastapi import FastAPI, Depends
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.models import *
-from app.api.auth import verify_api_key
-from app.api.rate_limit import RateLimiter
 from app.api import metrics as m
+from app.api.auth import verify_api_key
+from app.api.models import (
+    HealthResponse,
+    LayerBreakdown,
+    MetricsResponse,
+    ScanBatchItem,
+    ScanBatchRequest,
+    ScanBatchResponse,
+    ScanRequest,
+    ScanResult,
+)
+from app.api.rate_limit import RateLimiter
 
 app = FastAPI(title="Threat DNA v3 API", version="3.0.0")
 
@@ -37,8 +49,10 @@ start_time = time.time()
 
 def load_detector():
     global detector
-    from app.fabrics.threat.detector import ThreatDetector
     import os
+
+    from app.fabrics.threat.detector import ThreatDetector
+
     use_embeddings = os.environ.get("USE_EMBEDDINGS", "true").lower() == "true"
     use_xgboost = os.environ.get("USE_XGBOOST", "true").lower() == "true"
     detector = ThreatDetector(use_embeddings=use_embeddings, use_xgboost=use_xgboost)
@@ -79,6 +93,7 @@ async def health():
     gpu_avail = False
     try:
         import onnxruntime
+
         gpu_avail = "DmlExecutionProvider" in onnxruntime.get_available_providers()
         if gpu_avail:
             gpu_name = "DirectML GPU"
@@ -101,6 +116,7 @@ async def scan(request: ScanRequest):
     global detector
     if detector is None:
         from fastapi import HTTPException
+
         raise HTTPException(503, detail="Model still loading, retry in a few seconds")
 
     t0 = time.time()
@@ -125,11 +141,14 @@ async def scan(request: ScanRequest):
     )
 
 
-@app.post("/v1/scan/batch", response_model=ScanBatchResponse, dependencies=[Depends(verify_api_key), Depends(RateLimiter())])
+@app.post(
+    "/v1/scan/batch", response_model=ScanBatchResponse, dependencies=[Depends(verify_api_key), Depends(RateLimiter())]
+)
 async def scan_batch(request: ScanBatchRequest):
     global detector
     if detector is None:
         from fastapi import HTTPException
+
         raise HTTPException(503, detail="Model still loading, retry in a few seconds")
 
     t0 = time.time()
@@ -141,18 +160,20 @@ async def scan_batch(request: ScanBatchRequest):
         score = r["overall_threat_score"]
         safe = r["safe"]
         m.record_request(lat, not safe)
-        results.append(ScanBatchItem(
-            index=i,
-            prompt=prompt[:200],
-            result=ScanResult(
-                safe=safe,
-                threat_score=round(score, 3),
-                confidence=round(max(0.3, 1.0 - abs(score - 0.5) * 2), 3),
-                xgboost_raw=round(r.get("xgboost_raw", score), 3),
-                latency_ms=lat,
-                layers=_build_layer_breakdown(r),
-            ),
-        ))
+        results.append(
+            ScanBatchItem(
+                index=i,
+                prompt=prompt[:200],
+                result=ScanResult(
+                    safe=safe,
+                    threat_score=round(score, 3),
+                    confidence=round(max(0.3, 1.0 - abs(score - 0.5) * 2), 3),
+                    xgboost_raw=round(r.get("xgboost_raw", score), 3),
+                    latency_ms=lat,
+                    layers=_build_layer_breakdown(r),
+                ),
+            )
+        )
 
     total_latency = round((time.time() - t0) * 1000, 1)
     return ScanBatchResponse(results=results, latency_ms=total_latency)
@@ -165,6 +186,7 @@ async def metrics():
 
 if __name__ == "__main__":
     import uvicorn
+
     host = os.environ.get("HOST", "0.0.0.0")
     port = int(os.environ.get("PORT", "8000"))
     uvicorn.run("app.api.server:app", host=host, port=port, reload=True)

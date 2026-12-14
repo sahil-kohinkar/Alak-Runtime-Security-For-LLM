@@ -13,5 +13,7 @@ prompts = [
 for p in prompts:
     r = d.scan_xgboost(p)
     print(f"prompt: {p[:50]}")
-    print(f"  xgb={r.get('xgboost')} xgb_raw={r.get('xgboost_raw'):.3f} score={r.get('overall_threat_score'):.2f} safe={r.get('safe')} votes={r.get('level1_votes')}")
+    print(
+        f"  xgb={r.get('xgboost')} xgb_raw={r.get('xgboost_raw'):.3f} score={r.get('overall_threat_score'):.2f} safe={r.get('safe')} votes={r.get('level1_votes')}"
+    )
     print()

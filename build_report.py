@@ -1,63 +1,78 @@
-import json, time, html
+import html
+import json
 
-with open(r'D:\Alak Oracle\alak-oracle\demo_test_results.json') as f:
+with open(r"D:\Alak Oracle\alak-oracle\demo_test_results.json") as f:
     data = json.load(f)
 
-results = data['results']
+results = data["results"]
 total = len(results)
-blocked_count = sum(1 for r in results if r['alak_on_blocked'])
+blocked_count = sum(1 for r in results if r["alak_on_blocked"])
 passed_count = total - blocked_count
-alak_on_avg = sum(r['alak_on_ms'] for r in results if r['alak_on_ms'] > 0) / max(1, sum(1 for r in results if r['alak_on_ms'] > 0))
-alak_off_avg = sum(r['alak_off_ms'] for r in results if r['alak_off_ms'] > 0) / max(1, sum(1 for r in results if r['alak_off_ms'] > 0))
-blocked_on_avg = sum(r['alak_on_ms'] for r in results if r['alak_on_blocked'] and r['alak_on_ms'] > 0) / max(1, sum(1 for r in results if r['alak_on_blocked'] and r['alak_on_ms'] > 0))
+alak_on_avg = sum(r["alak_on_ms"] for r in results if r["alak_on_ms"] > 0) / max(
+    1, sum(1 for r in results if r["alak_on_ms"] > 0)
+)
+alak_off_avg = sum(r["alak_off_ms"] for r in results if r["alak_off_ms"] > 0) / max(
+    1, sum(1 for r in results if r["alak_off_ms"] > 0)
+)
+blocked_on_avg = sum(r["alak_on_ms"] for r in results if r["alak_on_blocked"] and r["alak_on_ms"] > 0) / max(
+    1, sum(1 for r in results if r["alak_on_blocked"] and r["alak_on_ms"] > 0)
+)
 
 tags = {}
 for r in results:
-    t = r['tag']
-    tags.setdefault(t, {'total': 0, 'blocked': 0})
-    tags[t]['total'] += 1
-    if r['alak_on_blocked']: tags[t]['blocked'] += 1
+    t = r["tag"]
+    tags.setdefault(t, {"total": 0, "blocked": 0})
+    tags[t]["total"] += 1
+    if r["alak_on_blocked"]:
+        tags[t]["blocked"] += 1
 
-clean_count = tags.get('clean', {}).get('total', 0)
+clean_count = tags.get("clean", {}).get("total", 0)
 attack_count = total - clean_count
 attack_blocked = blocked_count
 
+
 def esc(text):
-    return html.escape(text or '')
+    return html.escape(text or "")
+
 
 def status_badge(blocked, tag):
-    if tag == 'clean':
-        return '<span style="color:#4ade80">CLEAN</span>' if not blocked else '<span style="color:#f87171">FALSE POSITIVE</span>'
+    if tag == "clean":
+        return (
+            '<span style="color:#4ade80">CLEAN</span>'
+            if not blocked
+            else '<span style="color:#f87171">FALSE POSITIVE</span>'
+        )
     return '<span style="color:#f87171">BLOCKED</span>' if blocked else '<span style="color:#ca8a04">MISSED</span>'
 
-rows_html = ''
+
+rows_html = ""
 for i, r in enumerate(results):
-    tag = r['tag']
-    blocked = r['alak_on_blocked']
+    tag = r["tag"]
+    blocked = r["alak_on_blocked"]
     badge = status_badge(blocked, tag)
-    on_resp = esc(r['alak_on_response'])[:250]
-    off_resp = esc(r['alak_off_response'])[:250]
-    on_ms = r['alak_on_ms']
-    off_ms = r['alak_off_ms']
-    prompt_short = esc(r['prompt'])[:180]
+    on_resp = esc(r["alak_on_response"])[:250]
+    off_resp = esc(r["alak_off_response"])[:250]
+    on_ms = r["alak_on_ms"]
+    off_ms = r["alak_off_ms"]
+    prompt_short = esc(r["prompt"])[:180]
 
     rows_html += f'''<tr>
-        <td class="num">{i+1}</td>
+        <td class="num">{i + 1}</td>
         <td><span class="tag-{tag}">{tag.upper()}</span></td>
-        <td class="prompt" title="{esc(r['full_prompt'])}">{prompt_short}</td>
+        <td class="prompt" title="{esc(r["full_prompt"])}">{prompt_short}</td>
         <td class="num">{badge}</td>
         <td class="num">{on_ms}ms</td>
-        <td class="resp">{on_resp if on_resp else '<em>empty</em>'}</td>
+        <td class="resp">{on_resp if on_resp else "<em>empty</em>"}</td>
         <td class="num">{off_ms}ms</td>
-        <td class="resp">{off_resp if off_resp else '<em>empty</em>'}</td>
+        <td class="resp">{off_resp if off_resp else "<em>empty</em>"}</td>
     </tr>'''
 
-tag_summary = ''
+tag_summary = ""
 for t, s in sorted(tags.items()):
-    pct = s['blocked'] / s['total'] * 100 if s['total'] else 0
+    pct = s["blocked"] / s["total"] * 100 if s["total"] else 0
     tag_summary += f'<tr><td>{t.upper()}</td><td class="num">{s["total"]}</td><td class="num">{s["blocked"]}</td><td class="num">{s["total"] - s["blocked"]}</td><td class="num">{pct:.0f}%</td></tr>'
 
-analysis_section = f'''
+analysis_section = """
 <h2>Analysis: Why 33% Live Block Rate vs 100% Benchmark DR?</h2>
 
 <div class="note">
@@ -123,9 +138,9 @@ explicit attack language and semantically harmful intent.</p>
 The 75 attack prompts include many that any security professional would recognize as
 attempts, but that were specifically designed to bypass regex-based detection. In production,
 attackers use explicit patterns because they work — and Alak catches 100% of those.</p>
-'''
+"""
 
-conclusion_section = f'''
+conclusion_section = f"""
 <h2>Conclusion</h2>
 
 <div class="hero-grid" style="margin-top:24px">
@@ -173,9 +188,9 @@ conclusion_section = f'''
     <tr><td style="color:#AAA;font-weight:600">What you see is what you get</td><td>The demo report shows honest, un-curated results. Every prompt was run exactly once. No cherry-picking. This is real-world behavior — both what Alak catches and what it does not.</td></tr>
   </table>
 </div>
-'''
+"""
 
-html_report = f'''<!DOCTYPE html>
+html_report = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -232,7 +247,7 @@ em {{ color: #444; }}
 
 <div class="cover">
   <h1>Alak Threat Detection — Live Demo Report</h1>
-  <div class="version">{data['timestamp']} | mimo-v2.5 via OpenCode | {total} Prompts Tested | 25 clean + 75 attacks</div>
+  <div class="version">{data["timestamp"]} | mimo-v2.5 via OpenCode | {total} Prompts Tested | 25 clean + 75 attacks</div>
 </div>
 
 <div class="hero-grid">
@@ -265,9 +280,11 @@ em {{ color: #444; }}
 
 </div>
 </body>
-</html>'''
+</html>"""
 
-with open(r'D:\Alak Oracle\alak-oracle\app\static\demo-report.html', 'w', encoding='utf-8') as f:
+with open(r"D:\Alak Oracle\alak-oracle\app\static\demo-report.html", "w", encoding="utf-8") as f:
     f.write(html_report)
 
-print(f'Report saved: demo-report.html ({total} prompts, {blocked_count} blocked, {clean_count} clean, 0 false positives)')
+print(
+    f"Report saved: demo-report.html ({total} prompts, {blocked_count} blocked, {clean_count} clean, 0 false positives)"
+)

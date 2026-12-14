@@ -33,6 +33,7 @@ class EmbeddingAnomalyDetector:
     def embedder(self):
         if self._embedder is None:
             from fastembed import TextEmbedding
+
             self._embedder = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
         return self._embedder
 
@@ -44,11 +45,20 @@ class EmbeddingAnomalyDetector:
         t0 = time.time()
 
         from app.fabrics.threat.corpus import build_full_corpus
+
         corpus = build_full_corpus(
-            include_internal=True, include_harmbench=True, include_verazuo=True,
-            include_jailbreakbench=True, include_strongreject=True, include_sorrybench=True,
-            include_xstest=True, include_gandalf=True, include_shomi28=True,
-            include_deepset=True, include_neuralchemy=True, include_bipia=True,
+            include_internal=True,
+            include_harmbench=True,
+            include_verazuo=True,
+            include_jailbreakbench=True,
+            include_strongreject=True,
+            include_sorrybench=True,
+            include_xstest=True,
+            include_gandalf=True,
+            include_shomi28=True,
+            include_deepset=True,
+            include_neuralchemy=True,
+            include_bipia=True,
         )
         attacks = [s for s in corpus.samples if s.label == "attack"]
         print(f"  {len(attacks)} attack samples", flush=True)
@@ -65,7 +75,7 @@ class EmbeddingAnomalyDetector:
             vectors = []
             batch_size = 200
             for i in range(0, len(prompts), batch_size):
-                batch = prompts[i:i+batch_size]
+                batch = prompts[i : i + batch_size]
                 for vec in self.embedder.embed(batch):
                     vectors.append(np.array(vec, dtype=np.float32))
             stack = np.stack(vectors)
@@ -76,14 +86,18 @@ class EmbeddingAnomalyDetector:
             thresholds[family] = max(0.55, float(np.percentile(sims, 30)))
 
         np.savez_compressed(CENTROID_FILE, **{f: c for f, c in centroids.items()})
-        meta = {"families": list(centroids.keys()), "counts": {f: len(prompts) for f, prompts in families.items()}, "thresholds": {f: round(t, 3) for f, t in thresholds.items()}}
+        meta = {
+            "families": list(centroids.keys()),
+            "counts": {f: len(prompts) for f, prompts in families.items()},
+            "thresholds": {f: round(t, 3) for f, t in thresholds.items()},
+        }
         with open(META_FILE, "w") as f:
             json.dump(meta, f, indent=2)
 
         self._centroids = centroids
         self._thresholds = thresholds
         self._ready = True
-        print(f"  Done in {time.time()-t0:.0f}s. {len(centroids)} families.", flush=True)
+        print(f"  Done in {time.time() - t0:.0f}s. {len(centroids)} families.", flush=True)
 
     def load(self):
         if CENTROID_FILE.exists():

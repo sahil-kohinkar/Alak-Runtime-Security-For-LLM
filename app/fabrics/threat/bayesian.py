@@ -10,7 +10,6 @@ into a single probability P(Threat) = weighted Bayesian average.
 
 from dataclasses import dataclass
 
-
 PRIOR_THREAT = 0.10
 
 ENGINE_WEIGHTS = {

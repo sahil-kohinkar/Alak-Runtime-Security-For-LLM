@@ -35,9 +35,7 @@ class DecisionRepository:
             latency_ms=result.get("latency_ms", 0),
             api_cost_usd=result.get("api_cost_usd", 0),
             hitl_escalated=result.get("hitl_escalated", False),
-            domain=result.get("context", {}).get("domain")
-            if "context" in result
-            else None,
+            domain=result.get("context", {}).get("domain") if "context" in result else None,
             tier_used=result.get("tier", None),
             context_id=result.get("context_id", None),
         )
@@ -46,25 +44,16 @@ class DecisionRepository:
         return decision
 
     async def get(self, decision_id: str) -> Decision | None:
-        result = await self.db.execute(
-            select(Decision).where(Decision.id == decision_id)
-        )
+        result = await self.db.execute(select(Decision).where(Decision.id == decision_id))
         return result.scalar_one_or_none()
 
-    async def list_recent(
-        self, limit: int = 50, tenant_id: str = "default"
-    ) -> list[Decision]:
+    async def list_recent(self, limit: int = 50, tenant_id: str = "default") -> list[Decision]:
         result = await self.db.execute(
-            select(Decision)
-            .where(Decision.tenant_id == tenant_id)
-            .order_by(Decision.created_at.desc())
-            .limit(limit)
+            select(Decision).where(Decision.tenant_id == tenant_id).order_by(Decision.created_at.desc()).limit(limit)
         )
         return list(result.scalars().all())
 
-    async def list_flagged(
-        self, limit: int = 20, tenant_id: str = "default"
-    ) -> list[Decision]:
+    async def list_flagged(self, limit: int = 20, tenant_id: str = "default") -> list[Decision]:
         result = await self.db.execute(
             select(Decision)
             .where(Decision.hitl_escalated == True, Decision.tenant_id == tenant_id)

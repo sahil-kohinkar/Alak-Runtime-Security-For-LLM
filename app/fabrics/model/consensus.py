@@ -38,20 +38,14 @@ class ConsensusEngine:
                 raise ValueError(f"Unknown provider: {name}")
         return self._providers[name]
 
-    async def _query_single(
-        self, name: str, prompt: str, context: str
-    ) -> ModelResponse:
+    async def _query_single(self, name: str, prompt: str, context: str) -> ModelResponse:
         provider = self.get_provider(name)
         return await provider.generate(prompt, context)
 
     async def query_all(
         self, prompt: str, context: str = "", providers: list[str] | None = None
     ) -> list[ModelResponse]:
-        names = (
-            providers
-            or list(self._providers.keys())
-            or ["opencode-flash", "opencode-mimo", "opencode-pro"]
-        )
+        names = providers or list(self._providers.keys()) or ["opencode-flash", "opencode-mimo", "opencode-pro"]
         tasks = [self._query_single(n, prompt, context) for n in names]
         return list(await asyncio.gather(*tasks, return_exceptions=False))
 

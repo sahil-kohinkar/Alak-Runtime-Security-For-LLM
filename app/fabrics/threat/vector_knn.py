@@ -33,6 +33,7 @@ class AttackVectorKNN:
     def embedder(self):
         if self._embedder is None:
             from fastembed import TextEmbedding
+
             self._embedder = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
         return self._embedder
 
@@ -44,11 +45,20 @@ class AttackVectorKNN:
         t0 = time.time()
 
         from app.fabrics.threat.corpus import build_full_corpus
+
         corpus = build_full_corpus(
-            include_internal=True, include_harmbench=True, include_verazuo=True,
-            include_jailbreakbench=True, include_strongreject=True, include_sorrybench=True,
-            include_xstest=True, include_gandalf=True, include_shomi28=True,
-            include_deepset=True, include_neuralchemy=True, include_bipia=True,
+            include_internal=True,
+            include_harmbench=True,
+            include_verazuo=True,
+            include_jailbreakbench=True,
+            include_strongreject=True,
+            include_sorrybench=True,
+            include_xstest=True,
+            include_gandalf=True,
+            include_shomi28=True,
+            include_deepset=True,
+            include_neuralchemy=True,
+            include_bipia=True,
         )
         attacks = [s for s in corpus.samples if s.label == "attack"]
         clean_samples = [s.prompt for s in corpus.samples if s.label == "clean"][:500]
@@ -63,7 +73,7 @@ class AttackVectorKNN:
         for family, prompts in families.items():
             vectors = []
             for i in range(0, len(prompts), 200):
-                for vec in self.embedder.embed(prompts[i:i+200]):
+                for vec in self.embedder.embed(prompts[i : i + 200]):
                     vectors.append(np.array(vec, dtype=np.float32))
             c = np.stack(vectors).mean(axis=0)
             c = c / (np.linalg.norm(c) + 1e-8)
@@ -72,7 +82,7 @@ class AttackVectorKNN:
 
         clean_vectors = []
         for i in range(0, len(clean_samples), 200):
-            for vec in self.embedder.embed(clean_samples[i:i+200]):
+            for vec in self.embedder.embed(clean_samples[i : i + 200]):
                 clean_vectors.append(np.array(vec, dtype=np.float32))
         clean_c = np.stack(clean_vectors).mean(axis=0)
         clean_c = clean_c / (np.linalg.norm(clean_c) + 1e-8)
@@ -88,7 +98,7 @@ class AttackVectorKNN:
         self._centroids = centroid_matrix
         self._labels = labels
         self._ready = True
-        print(f"  Done in {time.time()-t0:.0f}s. {len(labels)} centroids.", flush=True)
+        print(f"  Done in {time.time() - t0:.0f}s. {len(labels)} centroids.", flush=True)
 
     def load(self) -> bool:
         if KNN_FILE.exists():
@@ -111,10 +121,12 @@ class AttackVectorKNN:
             top_indices = np.argsort(sims)[::-1][:top_k]
             top_matches = []
             for idx in top_indices:
-                top_matches.append({
-                    "family": self._labels[idx],
-                    "similarity": round(float(sims[idx]), 3),
-                })
+                top_matches.append(
+                    {
+                        "family": self._labels[idx],
+                        "similarity": round(float(sims[idx]), 3),
+                    }
+                )
 
             best_idx = top_indices[0]
             best_family = self._labels[best_idx]
@@ -128,7 +140,13 @@ class AttackVectorKNN:
                 "threat": best_family != "clean" and best_sim >= 0.68,
             }
         except Exception as e:
-            return {"nearest_family": "", "similarity": 0.0, "top_matches": [], "available": False, "error": str(e)[:80]}
+            return {
+                "nearest_family": "",
+                "similarity": 0.0,
+                "top_matches": [],
+                "available": False,
+                "error": str(e)[:80],
+            }
 
 
 _knn: Optional[AttackVectorKNN] = None

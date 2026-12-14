@@ -17,24 +17,16 @@ _request_started: dict[str, float] = {}
 def observe_decision_start():
     """Record the start of an oracle decision."""
     _request_started["current"] = time.perf_counter()
-    _metrics.setdefault("oracle_decisions_total", []).append(
-        {"ts": datetime.now(timezone.utc).isoformat(), "val": 1}
-    )
+    _metrics.setdefault("oracle_decisions_total", []).append({"ts": datetime.now(timezone.utc).isoformat(), "val": 1})
 
 
-def observe_decision_complete(
-    latency_ms: float, confidence: float, risk: str, cost: float, provider_count: int
-):
+def observe_decision_complete(latency_ms: float, confidence: float, risk: str, cost: float, provider_count: int):
     """Record decision completion metrics."""
     ts = datetime.now(timezone.utc).isoformat()
     _metrics.setdefault("oracle_latency_ms", []).append({"ts": ts, "val": latency_ms})
-    _metrics.setdefault("oracle_confidence", []).append(
-        {"ts": ts, "val": confidence, "risk": risk}
-    )
+    _metrics.setdefault("oracle_confidence", []).append({"ts": ts, "val": confidence, "risk": risk})
     _metrics.setdefault("oracle_cost_usd", []).append({"ts": ts, "val": cost})
-    _metrics.setdefault("oracle_provider_count", []).append(
-        {"ts": ts, "val": provider_count}
-    )
+    _metrics.setdefault("oracle_provider_count", []).append({"ts": ts, "val": provider_count})
 
 
 def observe_threat_detected(threat_score: float):

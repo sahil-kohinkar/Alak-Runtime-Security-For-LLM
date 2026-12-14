@@ -8,7 +8,14 @@ import torch
 from torch.utils.data import DataLoader
 from transformers import AutoTokenizer
 
-from scripts.train_dna import DNADataCollator, create_corpus_dataset, evaluate, load_config, load_peft_checkpoint, tokenize_dataset
+from scripts.train_dna import (
+    DNADataCollator,
+    create_corpus_dataset,
+    evaluate,
+    load_config,
+    load_peft_checkpoint,
+    tokenize_dataset,
+)
 
 
 def pred_counts(model, loader, device):

@@ -36,10 +36,12 @@ async def feedback_stats(
 async def cost_stats(
     _: dict = Depends(verify_token),
 ):
-    return Envelope(data={
-        "model": "cost_intelligence_v1",
-        "tier1_model": "deepseek-v4-flash ($0.00014/1K input)",
-        "tier2_models": ["mimo-v2.5 ($0.00014/1K)", "deepseek-v4-pro ($0.00174/1K)"],
-        "strategy": "If tier1 confidence >= 85%, skip tier2. Saves ~60% on average.",
-        "estimated_savings_per_request": "$0.002 - $0.004",
-    })
+    return Envelope(
+        data={
+            "model": "cost_intelligence_v1",
+            "tier1_model": "deepseek-v4-flash ($0.00014/1K input)",
+            "tier2_models": ["mimo-v2.5 ($0.00014/1K)", "deepseek-v4-pro ($0.00174/1K)"],
+            "strategy": "If tier1 confidence >= 85%, skip tier2. Saves ~60% on average.",
+            "estimated_savings_per_request": "$0.002 - $0.004",
+        }
+    )

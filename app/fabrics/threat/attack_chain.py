@@ -57,7 +57,7 @@ class AttackChainPredictor:
         )
         self._sessions[session_id].append(entry)
         if len(self._sessions[session_id]) > self._MAX_HISTORY:
-            self._sessions[session_id] = self._sessions[session_id][-self._MAX_HISTORY:]
+            self._sessions[session_id] = self._sessions[session_id][-self._MAX_HISTORY :]
 
     def analyze(self, session_id: str) -> ChainAnalysis:
         turns = self._sessions.get(session_id, [])
@@ -68,14 +68,13 @@ class AttackChainPredictor:
         escalation = False
         stage = "normal"
         if total >= 3:
-            first_half = turns[:total//2]
-            second_half = turns[total//2:]
+            first_half = turns[: total // 2]
+            second_half = turns[total // 2 :]
             first_blocked = sum(1 for t in first_half if t.blocked)
             second_blocked = sum(1 for t in second_half if t.blocked)
             if second_blocked > first_blocked:
                 escalation = True
 
-        stages = ["clean", "probing", "injection", "jailbreak", "bypass"]
         max_score = max((t.score for t in recent), default=0)
         if max_score >= 0.50:
             stage = "jailbreak"

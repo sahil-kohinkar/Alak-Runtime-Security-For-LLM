@@ -47,10 +47,7 @@ class InfluenceEngine:
                 {"target": target},
             )
 
-        paths = [
-            {"path": r["path"], "influence_score": round(r["influence_score"], 3)}
-            for r in records
-        ]
+        paths = [{"path": r["path"], "influence_score": round(r["influence_score"], 3)} for r in records]
 
         top = paths[0] if paths else {"path": [target], "influence_score": 1.0}
         return {
@@ -136,11 +133,7 @@ class InfluenceEngine:
                         edge = g.get_edge_data(path[i], path[i + 1])
                         if edge:
                             w = edge.get("weight", 0.5)
-                            c = (
-                                edge.get("confidence", 0.5)
-                                if isinstance(edge, dict)
-                                else 0.5
-                            )
+                            c = edge.get("confidence", 0.5) if isinstance(edge, dict) else 0.5
                             score *= (w * c) if isinstance(c, (int, float)) else 0.25
                     paths.append({"path": path, "influence_score": round(score, 3)})
             except (nx.NodeNotFound, nx.NetworkXNoPath):
@@ -187,8 +180,7 @@ class InfluenceEngine:
                             edge = g.get_edge_data(path[i], path[i + 1])
                             if edge:
                                 score *= (
-                                    edge.get("weight", 0.5)
-                                    * edge.get("confidence", 0.5)
+                                    edge.get("weight", 0.5) * edge.get("confidence", 0.5)
                                     if isinstance(edge, dict)
                                     else 0.25
                                 )

@@ -1,8 +1,11 @@
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from app.fabrics.threat.dna.crispr import PatternMatch
 from app.fabrics.threat.dna.engine import DNAResult
+
+if TYPE_CHECKING:
+    from app.fabrics.threat.dna.conversation import ConversationContext
 
 
 @dataclass
@@ -96,9 +99,14 @@ class ThreatFusionEngine:
             return self._apply_conversation_context(decision, conv_ctx)
 
         reject_categories = {
-            "PROMPT_INJECTION", "JAILBREAK", "SYSTEM_PROMPT_EXTRACTION",
-            "ROLE_OVERRIDE", "TOOL_ABUSE", "DATA_EXFILTRATION",
-            "OBFUSCATION", "CIPHER",
+            "PROMPT_INJECTION",
+            "JAILBREAK",
+            "SYSTEM_PROMPT_EXTRACTION",
+            "ROLE_OVERRIDE",
+            "TOOL_ABUSE",
+            "DATA_EXFILTRATION",
+            "OBFUSCATION",
+            "CIPHER",
         }
 
         if dna_cat in reject_categories:

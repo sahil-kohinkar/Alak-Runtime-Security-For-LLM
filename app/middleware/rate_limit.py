@@ -128,9 +128,7 @@ class RateLimiter:
         bucket["tokens"] -= 1
 
     def get_stats(self, identifier: str) -> dict:
-        bucket = self._buckets.get(
-            identifier, {"tokens": self.burst, "last_refill": time.time()}
-        )
+        bucket = self._buckets.get(identifier, {"tokens": self.burst, "last_refill": time.time()})
         return {
             "identifier": identifier,
             "available_tokens": round(bucket["tokens"], 2),
@@ -145,9 +143,7 @@ class RateLimiter:
 
 
 # Shared instances for central wiring
-auth_rate_limiter = RateLimiter(
-    rate=5, burst=3, enabled=settings.oracle_rate_limit_enabled
-)
+auth_rate_limiter = RateLimiter(rate=5, burst=3, enabled=settings.oracle_rate_limit_enabled)
 
 rate_limiter = RateLimiter(
     rate=settings.oracle_rate_limit,

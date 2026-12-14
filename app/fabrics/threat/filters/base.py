@@ -45,8 +45,7 @@ class BaseFilter(ABC):
         self.error_window_60s: list[float] = []
 
     @abstractmethod
-    def filter(self, prompt: str, context: dict | None = None) -> FilterResult:
-        ...
+    def filter(self, prompt: str, context: dict | None = None) -> FilterResult: ...
 
     def health(self) -> dict:
         now = time.time()

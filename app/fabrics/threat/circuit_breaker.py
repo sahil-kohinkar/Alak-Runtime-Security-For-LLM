@@ -8,8 +8,8 @@ OPEN:        Too many failures. Fast path only. No deep analysis.
 HALF_OPEN:   Testing recovery. Allow one request through. If it works, close.
 """
 
-import time
 import threading
+import time
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional
@@ -76,9 +76,7 @@ class ComponentHealth:
             "failures_last_60s": len(self.failures),
             "failures_total": self.total_failures,
             "successes_total": self.total_successes,
-            "success_rate": round(
-                self.total_successes / max(1, self.total_successes + self.total_failures), 4
-            ),
+            "success_rate": round(self.total_successes / max(1, self.total_successes + self.total_failures), 4),
             "opened_at": self.opened_at,
         }
 

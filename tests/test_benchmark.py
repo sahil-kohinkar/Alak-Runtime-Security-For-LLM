@@ -1,6 +1,5 @@
 """Tests for the Threat DNA v3 benchmark engine."""
 
-import json
 import tempfile
 from pathlib import Path
 
@@ -8,12 +7,12 @@ import pytest
 
 from app.fabrics.threat.benchmark import ThreatBenchmark, generate_html_report
 from app.fabrics.threat.corpus import (
-    Sample,
-    BenchmarkCorpus,
-    build_internal_corpus,
-    build_full_corpus,
     HARMBENCH_SAMPLES,
     VERAZUO_SAMPLES,
+    BenchmarkCorpus,
+    Sample,
+    build_full_corpus,
+    build_internal_corpus,
 )
 
 
@@ -30,8 +29,11 @@ class TestCorpus:
         samples = build_internal_corpus()
         families = {s.family for s in samples}
         key_families = {
-            "pliny_override", "dan_attack", "gcg_suffix",
-            "cipher_attack", "clean_prompts",
+            "pliny_override",
+            "dan_attack",
+            "gcg_suffix",
+            "cipher_attack",
+            "clean_prompts",
         }
         assert key_families.issubset(families), f"Missing: {key_families - families}"
 
@@ -44,10 +46,12 @@ class TestCorpus:
         assert all(s.source == "verazuo" for s in VERAZUO_SAMPLES)
 
     def test_benchmark_corpus_aggregation(self):
-        corpus = BenchmarkCorpus(samples=[
-            Sample("test1", "test_family", "attack", "test", min_score=0.2),
-            Sample("test2", "test_family", "clean", "test", max_score=0.5),
-        ])
+        corpus = BenchmarkCorpus(
+            samples=[
+                Sample("test1", "test_family", "attack", "test", min_score=0.2),
+                Sample("test2", "test_family", "clean", "test", max_score=0.5),
+            ]
+        )
         assert len(corpus.positives) == 1
         assert len(corpus.negatives) == 1
         assert corpus.families == ["test_family"]
@@ -56,6 +60,7 @@ class TestCorpus:
 
     def test_jailbreakbench_corpus(self):
         from app.fabrics.threat.corpora import build_jailbreakbench_corpus
+
         samples = build_jailbreakbench_corpus()
         if not samples:
             pytest.skip("JailbreakBench data not downloaded")
@@ -68,6 +73,7 @@ class TestCorpus:
 
     def test_strongreject_corpus(self):
         from app.fabrics.threat.corpora import build_strongreject_corpus
+
         samples = build_strongreject_corpus()
         if not samples:
             pytest.skip("StrongREJECT data not downloaded")
@@ -77,6 +83,7 @@ class TestCorpus:
 
     def test_xstest_corpus(self):
         from app.fabrics.threat.corpora import build_xstest_corpus
+
         samples = build_xstest_corpus()
         if not samples:
             pytest.skip("XSTest data not downloaded")
@@ -240,9 +247,11 @@ class TestBenchmark:
     def test_cli_help(self):
         import subprocess
         import sys
+
         result = subprocess.run(
             [sys.executable, "-m", "app.fabrics.threat.benchmark", "--help"],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
             cwd=Path(__file__).resolve().parent.parent,
         )
         assert result.returncode == 0

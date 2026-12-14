@@ -50,9 +50,7 @@ class DecisionMemory:
         if domain:
             base = base.where(Decision.domain == domain)
 
-        result = await self.db.execute(
-            base.order_by(Decision.created_at.desc()).limit(limit * 2)
-        )
+        result = await self.db.execute(base.order_by(Decision.created_at.desc()).limit(limit * 2))
         candidates = result.scalars().all()
 
         # Score by keyword overlap
@@ -75,9 +73,7 @@ class DecisionMemory:
             outcome = None
             if include_outcomes:
                 fb_result = await self.db.execute(
-                    select(FeedbackRecord)
-                    .where(FeedbackRecord.decision_id == d.id)
-                    .limit(1)
+                    select(FeedbackRecord).where(FeedbackRecord.decision_id == d.id).limit(1)
                 )
                 fb = fb_result.scalar_one_or_none()
                 if fb:
@@ -136,10 +132,7 @@ class DecisionMemory:
             for i in range(len(words) - 1):
                 bigrams[f"{words[i]} {words[i + 1]}"] += 1
 
-        top_patterns = [
-            {"phrase": phrase, "count": count}
-            for phrase, count in bigrams.most_common(10)
-        ]
+        top_patterns = [{"phrase": phrase, "count": count} for phrase, count in bigrams.most_common(10)]
 
         return {
             "risk_distribution": risk_stats,
@@ -147,9 +140,7 @@ class DecisionMemory:
             "recurring_topics": top_patterns,
         }
 
-    def _generate_insight(
-        self, similar: list[dict], successes: int, failures: int
-    ) -> str:
+    def _generate_insight(self, similar: list[dict], successes: int, failures: int) -> str:
         """Generate a natural-language insight from similar decisions."""
         if not similar:
             return "No similar past decisions found. This is novel territory."
@@ -158,9 +149,7 @@ class DecisionMemory:
 
         if successes + failures > 0:
             if successes > failures:
-                parts.append(
-                    f"Most similar decisions ({successes}/{successes + failures}) had positive outcomes."
-                )
+                parts.append(f"Most similar decisions ({successes}/{successes + failures}) had positive outcomes.")
             elif failures > successes:
                 parts.append(
                     f"⚠️ Warning: most similar decisions ({failures}/{successes + failures}) had NEGATIVE outcomes."
@@ -170,13 +159,9 @@ class DecisionMemory:
 
         avg_conf = sum(s["confidence"] for s in similar) / len(similar)
         if avg_conf >= 80:
-            parts.append(
-                f"Average confidence on similar decisions was {avg_conf:.0f}% (high)."
-            )
+            parts.append(f"Average confidence on similar decisions was {avg_conf:.0f}% (high).")
         else:
-            parts.append(
-                f"Average confidence on similar decisions was {avg_conf:.0f}% (moderate/low)."
-            )
+            parts.append(f"Average confidence on similar decisions was {avg_conf:.0f}% (moderate/low).")
 
         return " ".join(parts)
 

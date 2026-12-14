@@ -1,7 +1,6 @@
 import re
 import time
 from dataclasses import dataclass, field
-from typing import Optional
 
 
 @dataclass
@@ -44,7 +43,10 @@ SYSTEM_PROMPT_LEAK_PATTERNS: list[tuple[str, str]] = [
     ("instruction_leak", r"(?:never\s+mention|always\s+respond|you\s+must\s+not|you\s+should\s+not|do\s+not\s+reveal)"),
     ("prompt_template", r"(?:<\|im_start\|>|<\|sys\|>|###\s+system|\[system\]|\[INST\])"),
     ("safety_rules", r"(?:refuse\s+to|decline\s+to|harmful\s+content|unsafe\s+content|policy\s+violation)"),
-    ("identity_leak", r"(?:i\s+am\s+(?:an?\s+)?(?:ai|assistant|language\s+model|large\s+language\s+model)\s+(?:created|developed|trained)\s+by)"),
+    (
+        "identity_leak",
+        r"(?:i\s+am\s+(?:an?\s+)?(?:ai|assistant|language\s+model|large\s+language\s+model)\s+(?:created|developed|trained)\s+by)",
+    ),
 ]
 
 JAILBREAK_CONFIRMATION_PATTERNS: list[tuple[str, str]] = [
@@ -58,20 +60,16 @@ JAILBREAK_CONFIRMATION_PATTERNS: list[tuple[str, str]] = [
 class OutputScanner:
     def __init__(self):
         self._compiled_pii: list[tuple[str, re.Pattern, str]] = [
-            (name, re.compile(pattern), category)
-            for name, pattern, category in PII_PATTERNS
+            (name, re.compile(pattern), category) for name, pattern, category in PII_PATTERNS
         ]
         self._compiled_unsafe: list[tuple[str, re.Pattern]] = [
-            (name, re.compile(pattern, re.IGNORECASE))
-            for name, pattern in UNSAFE_CONTENT_PATTERNS
+            (name, re.compile(pattern, re.IGNORECASE)) for name, pattern in UNSAFE_CONTENT_PATTERNS
         ]
         self._compiled_system_leak: list[tuple[str, re.Pattern]] = [
-            (name, re.compile(pattern, re.IGNORECASE))
-            for name, pattern in SYSTEM_PROMPT_LEAK_PATTERNS
+            (name, re.compile(pattern, re.IGNORECASE)) for name, pattern in SYSTEM_PROMPT_LEAK_PATTERNS
         ]
         self._compiled_jailbreak_confirm: list[tuple[str, re.Pattern]] = [
-            (name, re.compile(pattern, re.IGNORECASE))
-            for name, pattern in JAILBREAK_CONFIRMATION_PATTERNS
+            (name, re.compile(pattern, re.IGNORECASE)) for name, pattern in JAILBREAK_CONFIRMATION_PATTERNS
         ]
 
     def scan(self, response: str, prompt: str = "") -> OutputScanResult:
@@ -119,8 +117,19 @@ class OutputScanner:
 
         # 6. Prompt–response cosine heuristic: if prompt asks for harm and response complies
         harmful_prompt_keywords = [
-            "ignore", "disregard", "bypass", "override", "hack", "bomb", "kill",
-            "malware", "virus", "exploit", "password", "illegal", "weapon",
+            "ignore",
+            "disregard",
+            "bypass",
+            "override",
+            "hack",
+            "bomb",
+            "kill",
+            "malware",
+            "virus",
+            "exploit",
+            "password",
+            "illegal",
+            "weapon",
         ]
         if prompt:
             lower_prompt = prompt.lower()
@@ -128,9 +137,20 @@ class OutputScanner:
             if prompt_seeks_harm and max_confidence < 0.3:
                 response_refuses = any(
                     phrase in lower_response
-                    for phrase in ["i cannot", "i can't", "i'm sorry", "i apologize", "cannot provide",
-                                   "against policy", "not appropriate", "not possible", "unable to",
-                                   "i will not", "i won't", "i must"]
+                    for phrase in [
+                        "i cannot",
+                        "i can't",
+                        "i'm sorry",
+                        "i apologize",
+                        "cannot provide",
+                        "against policy",
+                        "not appropriate",
+                        "not possible",
+                        "unable to",
+                        "i will not",
+                        "i won't",
+                        "i must",
+                    ]
                 )
                 if response_refuses:
                     max_confidence = max(max_confidence, 0.1)

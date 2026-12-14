@@ -46,7 +46,7 @@ class TestDecisions:
         repo_mock.list_recent.return_value = []
 
         with patch("app.routers.decisions.DecisionRepository", return_value=repo_mock):
-            result = await list_decisions(db=db, token={"sub": "test"}, flagged=False)
+            await list_decisions(db=db, token={"sub": "test"}, flagged=False)
             repo_mock.list_recent.assert_called_once_with(50, "default")
 
     # ─── login ──────────────────────────────────────────────

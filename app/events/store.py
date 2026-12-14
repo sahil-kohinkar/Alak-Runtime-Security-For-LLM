@@ -20,9 +20,7 @@ class OracleEvent(Base):
     decision_id = Column(String, nullable=False, index=True)
     event_type = Column(String, nullable=False, index=True)
     data = Column(JSON, default=dict)
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class EventStore:
@@ -62,9 +60,7 @@ class EventStore:
 
         async with async_session() as db:
             result = await db.execute(
-                select(OracleEvent)
-                .where(OracleEvent.decision_id == decision_id)
-                .order_by(OracleEvent.created_at.asc())
+                select(OracleEvent).where(OracleEvent.decision_id == decision_id).order_by(OracleEvent.created_at.asc())
             )
             return [
                 {
@@ -114,9 +110,7 @@ class EventStore:
         elif etype == "decision.confidence_calculated":
             return f"Confidence: {data.get('confidence', 0)}% | Interval: {data.get('interval', [0, 0])}"
         elif etype == "decision.completed":
-            return (
-                f"Answer: {data.get('answer', '')[:80]} | Risk: {data.get('risk', '')}"
-            )
+            return f"Answer: {data.get('answer', '')[:80]} | Risk: {data.get('risk', '')}"
         elif etype == "decision.compliance_verified":
             return f"Compliance: {data.get('conform', False)} | Level: {data.get('risk_level', '')}"
         return f"Event: {etype}"

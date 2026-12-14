@@ -1,4 +1,5 @@
 """Alak Python SDK."""
+
 from .client import AlakClient
 from .models import DecisionResult, ThreatScanResult
 

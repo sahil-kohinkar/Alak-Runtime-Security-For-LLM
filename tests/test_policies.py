@@ -56,15 +56,17 @@ class TestPolicies:
 
         with patch("app.routers.policies.PolicyEngine", return_value=engine_mock):
             result = await create_policy(
-                name="test policy", policy_type="access",
-                condition="role == admin", action="allow",
-                priority="high", db=db, _={"sub": "test"}
+                name="test policy",
+                policy_type="access",
+                condition="role == admin",
+                action="allow",
+                priority="high",
+                db=db,
+                _={"sub": "test"},
             )
             assert result.data["id"] == "p-new"
             assert result.data["name"] == "test policy"
-            engine_mock.add_policy.assert_called_once_with(
-                "test policy", "access", "role == admin", "allow", "high"
-            )
+            engine_mock.add_policy.assert_called_once_with("test policy", "access", "role == admin", "allow", "high")
 
     @pytest.mark.asyncio(loop_scope="class")
     async def test_create_policy_error(self):
@@ -77,7 +79,5 @@ class TestPolicies:
         with patch("app.routers.policies.PolicyEngine", return_value=engine_mock):
             with pytest.raises(ValueError):
                 await create_policy(
-                    name="bad", policy_type="access",
-                    condition="1", action="deny",
-                    db=db, _={"sub": "test"}
+                    name="bad", policy_type="access", condition="1", action="deny", db=db, _={"sub": "test"}
                 )

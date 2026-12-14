@@ -31,9 +31,7 @@ class FailurePrediction(Base):
     confidence_volatility_score = Column(Float, default=0)
     failure_modes = Column(JSON, default=list)
     mitigation_steps = Column(JSON, default=list)
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class DhumavatiEngine:
@@ -44,9 +42,7 @@ class DhumavatiEngine:
         "regulatory": {
             "name": "Regulatory Rejection",
             "description": "Decision may violate regulatory requirements",
-            "check": lambda d: (
-                d.get("risk") in ("high", "critical") and not d.get("compliant", True)
-            ),
+            "check": lambda d: d.get("risk") in ("high", "critical") and not d.get("compliant", True),
             "probability_factor": 0.7,
         },
         "dependency_break": {
@@ -58,9 +54,7 @@ class DhumavatiEngine:
         "evidence_decay": {
             "name": "Evidence Staleness",
             "description": "Key evidence items are based on stale or outdated relationships",
-            "check": lambda d: any(
-                e.get("relevance", 0) < 0.4 for e in d.get("evidence", [])
-            ),
+            "check": lambda d: any(e.get("relevance", 0) < 0.4 for e in d.get("evidence", [])),
             "probability_factor": 0.4,
         },
         "confidence_volatility": {
@@ -78,17 +72,13 @@ class DhumavatiEngine:
         "bias_detected": {
             "name": "Potential Cognitive Bias",
             "description": "Decision shows signs of overconfidence given available evidence",
-            "check": lambda d: (
-                d.get("confidence", 0) > 80 and len(d.get("evidence", [])) < 3
-            ),
+            "check": lambda d: d.get("confidence", 0) > 80 and len(d.get("evidence", [])) < 3,
             "probability_factor": 0.45,
         },
         "cost_burden": {
             "name": "Cost Exceeds Expected Value",
             "description": "Decision cost is high relative to confidence and evidence quality",
-            "check": lambda d: (
-                d.get("api_cost_usd", 0) > 0.01 and d.get("confidence", 0) < 70
-            ),
+            "check": lambda d: d.get("api_cost_usd", 0) > 0.01 and d.get("confidence", 0) < 70,
             "probability_factor": 0.3,
         },
         "reversal_risk": {
@@ -182,9 +172,7 @@ class DhumavatiEngine:
         evidence = decision_result.get("evidence", [])
         decay_score = 0.0
         if evidence:
-            avg_relevance = sum(e.get("relevance", 0.5) for e in evidence) / len(
-                evidence
-            )
+            avg_relevance = sum(e.get("relevance", 0.5) for e in evidence) / len(evidence)
             decay_score = (1.0 - avg_relevance) * 0.4
         else:
             decay_score = 0.6
@@ -194,10 +182,7 @@ class DhumavatiEngine:
 
         # Overall failure probability (weighted composite)
         overall = round(
-            risk_score * 0.30
-            + dep_score * 0.25
-            + decay_score * 0.20
-            + volatility * 0.25,
+            risk_score * 0.30 + dep_score * 0.25 + decay_score * 0.20 + volatility * 0.25,
             2,
         )
 
@@ -221,9 +206,7 @@ class DhumavatiEngine:
                 "confidence_volatility": round(volatility, 2),
             },
             "failure_modes": active_failures,
-            "top_failure_mode": active_failures[0]["failure_mode"]
-            if active_failures
-            else "none",
+            "top_failure_mode": active_failures[0]["failure_mode"] if active_failures else "none",
             "recommendation": recommendations[0]
             if recommendations
             else "Decision looks robust based on available analysis.",
@@ -244,29 +227,21 @@ class DhumavatiEngine:
                 decision_id=result.get("decision_id", "unknown"),
                 overall_failure_probability=prediction["overall_failure_probability"],
                 risk_escalation_score=prediction["component_scores"]["risk_escalation"],
-                dependency_fragility_score=prediction["component_scores"][
-                    "dependency_fragility"
-                ],
+                dependency_fragility_score=prediction["component_scores"]["dependency_fragility"],
                 evidence_decay_score=prediction["component_scores"]["evidence_decay"],
-                confidence_volatility_score=prediction["component_scores"][
-                    "confidence_volatility"
-                ],
+                confidence_volatility_score=prediction["component_scores"]["confidence_volatility"],
                 failure_modes=[f["failure_mode"] for f in prediction["failure_modes"]],
                 mitigation_steps=prediction.get("all_recommendations", []),
             )
             db.add(p)
             await db.commit()
 
-    def _generate_recommendations(
-        self, failures: list[dict], overall: float
-    ) -> list[str]:
+    def _generate_recommendations(self, failures: list[dict], overall: float) -> list[str]:
         """Generate prioritized, actionable recommendations."""
         recs = []
 
         if overall > 0.6:
-            recs.append(
-                "⚠️ HIGH FAILURE RISK: Consider delaying this decision and gathering more evidence."
-            )
+            recs.append("⚠️ HIGH FAILURE RISK: Consider delaying this decision and gathering more evidence.")
 
         failures_sorted = sorted(failures, key=lambda f: -f["probability"])
         for f in failures_sorted[:3]:
@@ -274,9 +249,7 @@ class DhumavatiEngine:
                 recs.append(f"[{f['failure_mode']}] {f['mitigations'][0]}")
 
         if overall <= 0.2:
-            recs.append(
-                "✓ Low failure risk. Decision can proceed with standard monitoring."
-            )
+            recs.append("✓ Low failure risk. Decision can proceed with standard monitoring.")
 
         return recs
 
@@ -285,11 +258,7 @@ class DhumavatiEngine:
         from app.database import async_session
 
         async with async_session() as db:
-            result = await db.execute(
-                select(FailurePrediction)
-                .order_by(FailurePrediction.created_at.desc())
-                .limit(50)
-            )
+            result = await db.execute(select(FailurePrediction).order_by(FailurePrediction.created_at.desc()).limit(50))
             preds = result.scalars().all()
 
         if not preds:
@@ -310,9 +279,7 @@ class DhumavatiEngine:
 
         return {
             "total": len(preds),
-            "avg_failure_probability": round(
-                sum(p.overall_failure_probability for p in preds) / len(preds), 2
-            ),
+            "avg_failure_probability": round(sum(p.overall_failure_probability for p in preds) / len(preds), 2),
             "by_risk": by_risk,
             "most_common_failure_mode": self._most_common_mode(preds),
         }

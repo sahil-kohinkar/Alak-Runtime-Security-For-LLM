@@ -27,9 +27,7 @@ class ProviderBenchmark(Base):
     avg_cost_usd = Column(Float, default=0)
     accuracy_rate = Column(Float, default=0)  # From feedback
     reliability_score = Column(Float, default=1.0)
-    updated_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class ProviderBenchmarkEngine:
@@ -84,9 +82,7 @@ class ProviderBenchmarkEngine:
             avg_lat = s["total_latency"] / max(s["total"], 1)
             avg_cost = s["total_cost"] / max(s["total"], 1)
             quality_score = round(
-                avg_conf * 0.4
-                + (1000 / max(avg_lat, 1)) * 0.3
-                + (1.0 / max(avg_cost, 0.0001)) * 0.0001,
+                avg_conf * 0.4 + (1000 / max(avg_lat, 1)) * 0.3 + (1.0 / max(avg_cost, 0.0001)) * 0.0001,
                 2,
             )
 

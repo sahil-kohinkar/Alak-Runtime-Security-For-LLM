@@ -60,10 +60,7 @@ class EUAIACTCompliance:
         # Check unacceptable uses
         purpose = ctx.get("purpose", "").lower()
         for banned in cls.UNACCEPTABLE_USES:
-            if (
-                banned.replace("_", " ") in purpose
-                or banned.replace("_", " ") in domain_lower
-            ):
+            if banned.replace("_", " ") in purpose or banned.replace("_", " ") in domain_lower:
                 return {
                     "risk_level": RiskLevel.UNACCEPTABLE.value,
                     "justification": f"Prohibited under EU AI Act Article 5: {banned.replace('_', ' ')}",
@@ -111,10 +108,9 @@ class EUAIACTCompliance:
 
         # Check 1: Human oversight
         hitl = decision_result.get("hitl_escalated", False)
-        oversight_met = (
-            risk["requires_oversight"] == OversightLevel.HUMAN_IN_THE_LOOP.value
-            and hitl
-        ) or risk["requires_oversight"] != OversightLevel.HUMAN_IN_THE_LOOP.value
+        oversight_met = (risk["requires_oversight"] == OversightLevel.HUMAN_IN_THE_LOOP.value and hitl) or risk[
+            "requires_oversight"
+        ] != OversightLevel.HUMAN_IN_THE_LOOP.value
         checks.append(
             {
                 "check": "Human Oversight (Article 14)",
@@ -149,8 +145,7 @@ class EUAIACTCompliance:
         checks.append(
             {
                 "check": "Technical Documentation (Article 18)",
-                "passed": trust_ledger is not None
-                and len(trust_ledger.get("chain", [])) >= 5,
+                "passed": trust_ledger is not None and len(trust_ledger.get("chain", [])) >= 5,
                 "detail": f"Trust ledger: {len(trust_ledger.get('chain', [])) if trust_ledger else 0} blocks",
             }
         )
@@ -164,9 +159,7 @@ class EUAIACTCompliance:
             "checks": checks,
             "conform": all_passed,
             "conformity_status": "CONFORMING" if all_passed else "NON_CONFORMING",
-            "regulatory_actions_required": []
-            if all_passed
-            else [c["check"] for c in checks if not c["passed"]],
+            "regulatory_actions_required": [] if all_passed else [c["check"] for c in checks if not c["passed"]],
         }
 
     @classmethod

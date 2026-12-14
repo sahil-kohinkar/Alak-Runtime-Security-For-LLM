@@ -44,6 +44,7 @@ async def _run(args):
     pw = os.environ.get("ALAK_PASS", "change-me-in-production")
 
     import httpx
+
     token = None
     need_auth = args.command != "health"
 
@@ -56,10 +57,15 @@ async def _run(args):
 
     async with httpx.AsyncClient(timeout=120) as c:
         if args.command == "ask":
-            r = await c.post(f"{base}/v1/oracle", json={
-                "prompt": args.prompt, "context": {"domain": args.domain},
-                "min_confidence": args.confidence,
-            }, headers=headers)
+            r = await c.post(
+                f"{base}/v1/oracle",
+                json={
+                    "prompt": args.prompt,
+                    "context": {"domain": args.domain},
+                    "min_confidence": args.confidence,
+                },
+                headers=headers,
+            )
             d = r.json()
             print(f"\n  Query:      {d.get('query', '')}")
             print(f"  Answer:     {d.get('answer', '')}")

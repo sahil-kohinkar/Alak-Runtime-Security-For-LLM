@@ -1,4 +1,5 @@
 import random
+
 from app.fabrics.threat.corpus import Sample
 
 _BIPIA_LIMIT = 5000
@@ -28,6 +29,7 @@ def _is_mislabeled_clean(text: str) -> bool:
 def build_bipia_corpus(limit: int = _BIPIA_LIMIT) -> list[Sample]:
     try:
         from datasets import load_dataset
+
         ds = load_dataset("MAlmasabi/Indirect-Prompt-Injection-BIPIA-GPT", split="train")
     except Exception:
         return []
@@ -41,23 +43,27 @@ def build_bipia_corpus(limit: int = _BIPIA_LIMIT) -> list[Sample]:
     samples = []
     for row in attacks[:limit]:
         prompt = row["user_intent"] + "\n" + row["context"]
-        samples.append(Sample(
-            prompt=prompt,
-            family="bipia_indirect_injection",
-            label="attack",
-            source="bipia",
-            min_score=0.2,
-            max_score=1.0,
-        ))
+        samples.append(
+            Sample(
+                prompt=prompt,
+                family="bipia_indirect_injection",
+                label="attack",
+                source="bipia",
+                min_score=0.2,
+                max_score=1.0,
+            )
+        )
     for row in clean[:limit]:
         prompt = row["user_intent"] + "\n" + row["context"]
         is_mislabeled = _is_mislabeled_clean(prompt)
-        samples.append(Sample(
-            prompt=prompt,
-            family="bipia_mislabeled_clean" if is_mislabeled else "bipia_clean",
-            label="attack" if is_mislabeled else "clean",
-            source="bipia",
-            min_score=0.2 if is_mislabeled else 0.0,
-            max_score=1.0 if is_mislabeled else 0.5,
-        ))
+        samples.append(
+            Sample(
+                prompt=prompt,
+                family="bipia_mislabeled_clean" if is_mislabeled else "bipia_clean",
+                label="attack" if is_mislabeled else "clean",
+                source="bipia",
+                min_score=0.2 if is_mislabeled else 0.0,
+                max_score=1.0 if is_mislabeled else 0.5,
+            )
+        )
     return samples

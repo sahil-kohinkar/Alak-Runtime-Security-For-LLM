@@ -12,9 +12,7 @@ class EntropyEngine:
     def __init__(self):
         pass
 
-    def compute(
-        self, model_responses: Sequence[ModelVote]
-    ) -> tuple[float, dict[str, float]]:
+    def compute(self, model_responses: Sequence[ModelVote]) -> tuple[float, dict[str, float]]:
         """Returns (entropy_bits, {answer: probability}).
         model_responses come from the Model Fabric consensus phase."""
 

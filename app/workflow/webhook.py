@@ -26,13 +26,9 @@ class WebhookSubscription(Base):
     id = Column(String, primary_key=True)
     url = Column(String, nullable=False)
     secret = Column(String, nullable=False)
-    events = Column(
-        JSON, default=list
-    )  # ["decision.completed", "decision.flagged", "decision.contested"]
+    events = Column(JSON, default=list)  # ["decision.completed", "decision.flagged", "decision.contested"]
     active = Column(String, default="true")
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class WebhookDelivery(Base):
@@ -45,9 +41,7 @@ class WebhookDelivery(Base):
     status_code = Column(Integer, default=0)
     response_body = Column(String, default="")
     attempt = Column(Integer, default=1)
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class WebhookEngine:
@@ -59,9 +53,7 @@ class WebhookEngine:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def subscribe(
-        self, url: str, secret: str, events: list[str] | None = None
-    ) -> WebhookSubscription:
+    async def subscribe(self, url: str, secret: str, events: list[str] | None = None) -> WebhookSubscription:
         import uuid
 
         sub = WebhookSubscription(
@@ -74,13 +66,9 @@ class WebhookEngine:
         await self.db.commit()
         return sub
 
-    async def dispatch(
-        self, decision_id: str, event_type: str, payload: dict
-    ) -> list[dict]:
+    async def dispatch(self, decision_id: str, event_type: str, payload: dict) -> list[dict]:
         """Fire webhooks for a decision event. Returns delivery results."""
-        result = await self.db.execute(
-            select(WebhookSubscription).where(WebhookSubscription.active == "true")
-        )
+        result = await self.db.execute(select(WebhookSubscription).where(WebhookSubscription.active == "true"))
         subs = result.scalars().all()
 
         deliveries = []
@@ -92,9 +80,7 @@ class WebhookEngine:
 
         return deliveries
 
-    async def _deliver(
-        self, sub: WebhookSubscription, decision_id: str, event_type: str, payload: dict
-    ) -> dict:
+    async def _deliver(self, sub: WebhookSubscription, decision_id: str, event_type: str, payload: dict) -> dict:
         import uuid
 
         body = json.dumps(
@@ -106,9 +92,7 @@ class WebhookEngine:
             }
         )
 
-        signature = hmac.new(
-            sub.secret.encode(), body.encode(), hashlib.sha256
-        ).hexdigest()
+        signature = hmac.new(sub.secret.encode(), body.encode(), hashlib.sha256).hexdigest()
 
         last_status = 0
         for attempt in range(1, self.MAX_RETRIES + 1):
@@ -153,10 +137,7 @@ class WebhookEngine:
 
     async def list_subscriptions(self) -> list[dict]:
         result = await self.db.execute(select(WebhookSubscription))
-        return [
-            {"id": s.id, "url": s.url, "events": s.events, "active": s.active}
-            for s in result.scalars().all()
-        ]
+        return [{"id": s.id, "url": s.url, "events": s.events, "active": s.active} for s in result.scalars().all()]
 
     @staticmethod
     def verify_signature(body: bytes, signature: str, secret: str) -> bool:

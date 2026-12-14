@@ -34,9 +34,7 @@ def get_stripe():
     return stripe
 
 
-@router.post(
-    "/v1/billing/create-checkout-session", response_model=CheckoutSessionResponse
-)
+@router.post("/v1/billing/create-checkout-session", response_model=CheckoutSessionResponse)
 async def create_checkout_session(
     body: CheckoutSessionRequest,
     req: Request,
@@ -48,27 +46,19 @@ async def create_checkout_session(
         raise HTTPException(status_code=501, detail="Stripe not configured")
 
     tenant_id = auth.tenant_id
-    result = await db.execute(
-        select(StripeCustomer).where(StripeCustomer.tenant_id == tenant_id)
-    )
+    result = await db.execute(select(StripeCustomer).where(StripeCustomer.tenant_id == tenant_id))
     customer = result.scalar_one_or_none()
     stripe_customer_id = None
     if customer:
         stripe_customer_id = customer.stripe_customer_id
 
-    success_url = (
-        body.success_url or f"{settings.dashboard_url}/dashboard?checkout=success"
-    )
-    cancel_url = (
-        body.cancel_url or f"{settings.dashboard_url}/pricing?checkout=cancelled"
-    )
+    success_url = body.success_url or f"{settings.dashboard_url}/dashboard?checkout=success"
+    cancel_url = body.cancel_url or f"{settings.dashboard_url}/pricing?checkout=cancelled"
 
     try:
         session = s.checkout.Session.create(
             customer=stripe_customer_id,
-            customer_email=None
-            if stripe_customer_id
-            else (getattr(auth, "email", None) or ""),
+            customer_email=None if stripe_customer_id else (getattr(auth, "email", None) or ""),
             mode="subscription",
             line_items=[{"price": body.price_id, "quantity": 1}],
             success_url=success_url,
@@ -92,9 +82,7 @@ async def billing_portal(
     if s is None:
         raise HTTPException(status_code=501, detail="Stripe not configured")
 
-    result = await db.execute(
-        select(StripeCustomer).where(StripeCustomer.tenant_id == auth.tenant_id)
-    )
+    result = await db.execute(select(StripeCustomer).where(StripeCustomer.tenant_id == auth.tenant_id))
     customer = result.scalar_one_or_none()
     if not customer or not customer.stripe_customer_id:
         raise HTTPException(status_code=404, detail="No Stripe customer found")
@@ -120,32 +108,22 @@ async def get_subscription(
     tenant = result.scalar_one_or_none()
     plan = tenant.plan if tenant else "free"
 
-    result = await db.execute(
-        select(StripeCustomer).where(StripeCustomer.tenant_id == auth.tenant_id)
-    )
+    result = await db.execute(select(StripeCustomer).where(StripeCustomer.tenant_id == auth.tenant_id))
     customer = result.scalar_one_or_none()
 
     if not customer or not customer.stripe_subscription_id:
-        return SubscriptionResponse(
-            plan=plan, status="active" if plan != "free" else "active"
-        )
+        return SubscriptionResponse(plan=plan, status="active" if plan != "free" else "active")
 
     s = get_stripe()
     if s:
         try:
             sub = s.Subscription.retrieve(customer.stripe_subscription_id)
             period_end = (
-                datetime.fromtimestamp(
-                    sub.current_period_end, tz=timezone.utc
-                ).isoformat()
+                datetime.fromtimestamp(sub.current_period_end, tz=timezone.utc).isoformat()
                 if sub.current_period_end
                 else None
             )
-            trial_end = (
-                datetime.fromtimestamp(sub.trial_end, tz=timezone.utc).isoformat()
-                if sub.trial_end
-                else None
-            )
+            trial_end = datetime.fromtimestamp(sub.trial_end, tz=timezone.utc).isoformat() if sub.trial_end else None
             return SubscriptionResponse(
                 plan=plan,
                 status=sub.status,
@@ -159,9 +137,7 @@ async def get_subscription(
     return SubscriptionResponse(
         plan=plan,
         status=customer.subscription_status,
-        current_period_end=customer.current_period_end.isoformat()
-        if customer.current_period_end
-        else None,
+        current_period_end=customer.current_period_end.isoformat() if customer.current_period_end else None,
         cancel_at_period_end=customer.cancel_at_period_end,
         trial_end=customer.trial_end.isoformat() if customer.trial_end else None,
     )
@@ -177,9 +153,7 @@ async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)):
     sig_header = request.headers.get("stripe-signature", "")
 
     try:
-        event = s.Webhook.construct_event(
-            payload, sig_header, settings.stripe_webhook_secret
-        )
+        event = s.Webhook.construct_event(payload, sig_header, settings.stripe_webhook_secret)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid payload")
     except s.error.SignatureVerificationError:
@@ -187,13 +161,9 @@ async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)):
 
     if event["type"] == "checkout.session.completed":
         session = event["data"]["object"]
-        tenant_id = session.get("metadata", {}).get("tenant_id") or session.get(
-            "client_reference_id"
-        )
+        tenant_id = session.get("metadata", {}).get("tenant_id") or session.get("client_reference_id")
         if tenant_id and session.get("customer"):
-            result = await db.execute(
-                select(StripeCustomer).where(StripeCustomer.tenant_id == tenant_id)
-            )
+            result = await db.execute(select(StripeCustomer).where(StripeCustomer.tenant_id == tenant_id))
             customer = result.scalar_one_or_none()
             subscription_id = session.get("subscription")
             if customer:
@@ -223,26 +193,16 @@ async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)):
         sub = event["data"]["object"]
         customer_id = sub.get("customer")
         if customer_id:
-            result = await db.execute(
-                select(StripeCustomer).where(
-                    StripeCustomer.stripe_customer_id == customer_id
-                )
-            )
+            result = await db.execute(select(StripeCustomer).where(StripeCustomer.stripe_customer_id == customer_id))
             customer = result.scalar_one_or_none()
             if customer:
                 customer.subscription_status = sub.get("status", "unknown")
-                customer.stripe_subscription_id = sub.get(
-                    "id", customer.stripe_subscription_id
-                )
+                customer.stripe_subscription_id = sub.get("id", customer.stripe_subscription_id)
                 if sub.get("current_period_end"):
-                    customer.current_period_end = datetime.fromtimestamp(
-                        sub["current_period_end"], tz=timezone.utc
-                    )
+                    customer.current_period_end = datetime.fromtimestamp(sub["current_period_end"], tz=timezone.utc)
                 customer.cancel_at_period_end = sub.get("cancel_at_period_end", False)
                 if sub.get("trial_end"):
-                    customer.trial_end = datetime.fromtimestamp(
-                        sub["trial_end"], tz=timezone.utc
-                    )
+                    customer.trial_end = datetime.fromtimestamp(sub["trial_end"], tz=timezone.utc)
                 await _update_tenant_plan(db, customer.tenant_id, sub)
                 await db.commit()
 
@@ -250,18 +210,12 @@ async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)):
         sub = event["data"]["object"]
         customer_id = sub.get("customer")
         if customer_id:
-            result = await db.execute(
-                select(StripeCustomer).where(
-                    StripeCustomer.stripe_customer_id == customer_id
-                )
-            )
+            result = await db.execute(select(StripeCustomer).where(StripeCustomer.stripe_customer_id == customer_id))
             customer = result.scalar_one_or_none()
             if customer:
                 customer.subscription_status = "canceled"
                 customer.stripe_subscription_id = ""
-                result = await db.execute(
-                    select(Tenant).where(Tenant.id == customer.tenant_id)
-                )
+                result = await db.execute(select(Tenant).where(Tenant.id == customer.tenant_id))
                 tenant = result.scalar_one_or_none()
                 if tenant:
                     tenant.plan = "free"

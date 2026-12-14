@@ -17,7 +17,6 @@ The router learns over time:
 
 import threading
 import time
-from collections import defaultdict
 from typing import Optional
 
 
@@ -88,7 +87,9 @@ class SlimeMoldRouter:
             s = dict(self._stats)
             s["current_threshold"] = round(self._adapted_threshold, 3)
             s["recent_5min"] = len(self._window)
-            s["short_path_pct"] = round(s["short_path_total"] / max(1, s["short_path_total"] + s["full_defense_total"]) * 100, 1)
+            s["short_path_pct"] = round(
+                s["short_path_total"] / max(1, s["short_path_total"] + s["full_defense_total"]) * 100, 1
+            )
             return s
 
 

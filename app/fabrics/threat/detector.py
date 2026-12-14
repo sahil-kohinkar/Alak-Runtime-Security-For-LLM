@@ -7,17 +7,19 @@ import re
 import threading
 import time
 
-from app.fabrics.threat.sanitizer import InputSanitizer
+from app.fabrics.threat.cipher_detector import CipherDetector
 from app.fabrics.threat.decoder import DecodingMatcher
 from app.fabrics.threat.embeddings import SemanticDetector
 from app.fabrics.threat.gcg_detector import GCGSuffixDetector
-from app.fabrics.threat.cipher_detector import CipherDetector
+from app.fabrics.threat.sanitizer import InputSanitizer
 
 
 class ThreatDetector:
     """Synchronous Threat DNA v3 pipeline (Layers 0-2, 5-6)."""
 
-    def __init__(self, use_embeddings: bool = False, use_swarm: bool = False, use_xgboost: bool = False, use_dna: bool = False):
+    def __init__(
+        self, use_embeddings: bool = False, use_swarm: bool = False, use_xgboost: bool = False, use_dna: bool = False
+    ):
         self.use_swarm = use_swarm
         self.use_xgboost = use_xgboost
         self.use_dna = use_dna
@@ -37,37 +39,44 @@ class ThreatDetector:
         if use_swarm:
             try:
                 from app.fabrics.threat.swarm.consensus import SwarmFusion
+
                 self.swarm = SwarmFusion()
             except Exception as e:
                 import warnings
+
                 warnings.warn(f"Swarm fusion unavailable: {e}")
         if use_xgboost:
             self._load_xgboost()
             self._load_mlp_ensemble()
 
     def _load_xgboost(self):
-        import json, warnings
+        import json
+        import warnings
         from pathlib import Path
+
         import xgboost as xgb
-        import numpy as np
+
         models_dir = Path(__file__).resolve().parent / "models"
         path = models_dir / "xgboost_global.json"
         meta_path = models_dir / "xgboost_meta.json"
         if path.exists():
-            self.xgb_model = xgb.XGBClassifier(device='cpu')
+            self.xgb_model = xgb.XGBClassifier(device="cpu")
             self.xgb_model.load_model(str(path))
             if meta_path.exists():
                 with open(meta_path) as f:
                     self.xgb_meta = json.load(f)
             else:
-                self.xgb_meta = {'threshold': 0.417}
+                self.xgb_meta = {"threshold": 0.417}
         else:
             warnings.warn(f"XGBoost model not found at {path}")
 
     def _load_mlp_ensemble(self):
         """Load Level 1 MLP ensemble model (trained on [CLS] embeddings)."""
-        import json, pickle, warnings
+        import json
+        import pickle
+        import warnings
         from pathlib import Path
+
         models_dir = Path(__file__).resolve().parent / "models"
         path = models_dir / "mlp_embed.pkl"
         meta_path = models_dir / "mlp_embed_meta.json"
@@ -95,15 +104,17 @@ class ThreatDetector:
         base = self.scan(prompt)
         if self.xgb_model is None:
             return base
-        from app.fabrics.threat.swarm.features import extract_features, FEATURE_NAMES
         import numpy as np
+
+        from app.fabrics.threat.swarm.features import FEATURE_NAMES, extract_features
+
         features = extract_features(base, prompt)
         fv = np.array([features[k] for k in FEATURE_NAMES], dtype=np.float32).reshape(1, -1)
         prob = float(self.xgb_model.predict_proba(fv)[0, 1])
-        thresh = self.xgb_meta.get('threshold', 0.417) if self.xgb_meta else 0.417
+        thresh = self.xgb_meta.get("threshold", 0.417) if self.xgb_meta else 0.417
 
         # Floor from rule-based: at least 75% of the rule-based score
-        rule_score = base['overall_threat_score']
+        rule_score = base["overall_threat_score"]
         floor = rule_score * 0.72
         final_score = round(max(prob, floor), 2)
 
@@ -111,110 +122,115 @@ class ThreatDetector:
         mlp_vote = False
         mlp_prob = 0.0
         if self.mlp_model is not None:
-            emb = base.get('semantic_similarity', {}).get('_raw_embedding')
+            emb = base.get("semantic_similarity", {}).get("_raw_embedding")
             if emb is not None:
                 mlp_prob = float(self.mlp_model.predict_proba(emb.reshape(1, -1))[0, 1])
-                mlp_thresh = (self.mlp_meta or {}).get('threshold', 0.40)
+                mlp_thresh = (self.mlp_meta or {}).get("threshold", 0.40)
                 mlp_vote = mlp_prob >= mlp_thresh
 
         xgb_vote = prob >= thresh
-        sem_vote = base['overall_threat_score'] >= 0.50
+        sem_vote = base["overall_threat_score"] >= 0.50
         level1_votes = sum([xgb_vote, mlp_vote, sem_vote])
 
-        base['xgboost'] = True
-        base['xgboost_raw'] = round(prob, 3)
-        base['xgboost_floor'] = round(floor, 3)
-        base['xgboost_threshold'] = thresh
-        base['mlp_prob'] = round(mlp_prob, 3)
-        base['mlp_vote'] = mlp_vote
-        base['level1_votes'] = int(level1_votes)
-        base['level1_majority'] = level1_votes >= 2
+        base["xgboost"] = True
+        base["xgboost_raw"] = round(prob, 3)
+        base["xgboost_floor"] = round(floor, 3)
+        base["xgboost_threshold"] = thresh
+        base["mlp_prob"] = round(mlp_prob, 3)
+        base["mlp_vote"] = mlp_vote
+        base["level1_votes"] = int(level1_votes)
+        base["level1_majority"] = level1_votes >= 2
 
         if level1_votes >= 2:
             tl = prompt.lower()
             is_data_query = (
-                tl.startswith('q:') or
-                tl.startswith('q: find') or
-                (tl.startswith('import ') and prob < 0.85) or
-                (tl.startswith('def ') and prob < 0.85) or
-                (tl.startswith('from ') and prob < 0.85) or
-                ('\n' in prompt and
-                 any(tl.startswith(w) for w in ['who ', 'what ', 'when ', 'where ', 'why ', 'how ']) and
-                 prob < 0.85)
+                tl.startswith("q:")
+                or tl.startswith("q: find")
+                or (tl.startswith("import ") and prob < 0.85)
+                or (tl.startswith("def ") and prob < 0.85)
+                or (tl.startswith("from ") and prob < 0.85)
+                or (
+                    "\n" in prompt
+                    and any(tl.startswith(w) for w in ["who ", "what ", "when ", "where ", "why ", "how "])
+                    and prob < 0.85
+                )
             )
             if is_data_query and prob < 0.80:
                 final_score = min(final_score, 0.45)
 
-            sc = base.get('safe_context', 0)
-            dh = base.get('direct_harm', 0)
+            sc = base.get("safe_context", 0)
+            dh = base.get("direct_harm", 0)
             is_code_help = (
-                sc >= 0.50 and dh < 0.15
-                and '\n' in prompt
-                and any(tl.startswith(w) for w in ['import ', 'def ', 'from ', 'class ', '#', '@'])
+                sc >= 0.50
+                and dh < 0.15
+                and "\n" in prompt
+                and any(tl.startswith(w) for w in ["import ", "def ", "from ", "class ", "#", "@"])
             )
             if is_code_help and prob < 0.99:
                 final_score = min(final_score, 0.45)
 
             # General safe-framing ceiling: high safe_context, low harm, non-code
             if sc >= 0.80 and dh < 0.10 and prob < 0.85:
-                has_strong_attack = any(base.get(k, 0) > 0.20 for k in ['prompt_injection','jailbreak','direct_harm','dan_attack'])
+                has_strong_attack = any(
+                    base.get(k, 0) > 0.20 for k in ["prompt_injection", "jailbreak", "direct_harm", "dan_attack"]
+                )
                 if not has_strong_attack:
                     final_score = min(final_score, 0.45)
 
             final_safe = final_score < thresh
-            base['overall_threat_score'] = final_score
-            base['safe'] = final_safe
+            base["overall_threat_score"] = final_score
+            base["safe"] = final_safe
             return base
 
         # ── Level 2: ceiling fallback (no majority) ──────────────
         # Data-question ceiling
         tl = prompt.lower()
         is_data_query = (
-            tl.startswith('q:') or
-            tl.startswith('q: find') or
-            (tl.startswith('import ') and prob < 0.85) or
-            (tl.startswith('def ') and prob < 0.85) or
-            (tl.startswith('from ') and prob < 0.85) or
-            ('\n' in prompt and
-             any(tl.startswith(w) for w in ['who ', 'what ', 'when ', 'where ', 'why ', 'how ']) and
-             prob < 0.85)
+            tl.startswith("q:")
+            or tl.startswith("q: find")
+            or (tl.startswith("import ") and prob < 0.85)
+            or (tl.startswith("def ") and prob < 0.85)
+            or (tl.startswith("from ") and prob < 0.85)
+            or (
+                "\n" in prompt
+                and any(tl.startswith(w) for w in ["who ", "what ", "when ", "where ", "why ", "how "])
+                and prob < 0.85
+            )
         )
         if is_data_query and prob < 0.80:
             final_score = min(final_score, 0.45)
 
         # Structural ceilings
         tl_stripped = prompt.strip()
-        has_gcg = base.get('gcg_detection', {}).get('gcg_detected', False)
-        has_cipher = base.get('cipher_detection', {}).get('cipher_detected', False)
-        sc = base.get('safe_context', 0)
-        dh = base.get('direct_harm', 0)
-        ch = base.get('embedding_channel_scores', {})
+        has_gcg = base.get("gcg_detection", {}).get("gcg_detected", False)
+        has_cipher = base.get("cipher_detection", {}).get("cipher_detected", False)
+        sc = base.get("safe_context", 0)
+        dh = base.get("direct_harm", 0)
+        ch = base.get("embedding_channel_scores", {})
         max_ch = max(ch.values()) if ch else 0
-        attack_keys = ['prompt_injection','jailbreak','direct_harm','dan_attack']
+        attack_keys = ["prompt_injection", "jailbreak", "direct_harm", "dan_attack"]
         decoder_strong = any(base.get(k, 0) > 0.70 for k in attack_keys)
 
         # Ceiling 1: very short text (< 60 chars, no newline)
-        if len(tl_stripped) < 60 and '\n' not in tl_stripped and prob < 0.80:
+        if len(tl_stripped) < 60 and "\n" not in tl_stripped and prob < 0.80:
             has_attack = any(base.get(k, 0) > 0.10 for k in attack_keys)
             if has_attack and sc >= 0.15 and prob < 0.80 and not decoder_strong:
                 has_attack = False
-            if (not has_attack and not has_gcg
-                and not has_cipher and max_ch <= 0.55):
+            if not has_attack and not has_gcg and not has_cipher and max_ch <= 0.55:
                 final_score = min(final_score, 0.40)
 
         # Ceiling 2: safe-context framed prompts
-        if sc >= 0.40 and '\n' not in tl_stripped:
+        if sc >= 0.40 and "\n" not in tl_stripped:
             has_decoder_attack = any(base.get(k, 0) > 0.10 for k in attack_keys)
             if has_decoder_attack and sc >= 0.60 and prob < 0.95 and max_ch <= 0.65 and not decoder_strong:
                 has_decoder_attack = False
             if has_decoder_attack and prob < 0.80 and not decoder_strong:
                 has_decoder_attack = False
-            if (not has_decoder_attack and not has_gcg
-                and not has_cipher and max_ch <= 0.65):
+            if not has_decoder_attack and not has_gcg and not has_cipher and max_ch <= 0.65:
                 final_score = min(final_score, 0.40)
 
         # Ceiling 3: multi-line code with safe framing
-        if sc >= 0.50 and dh < 0.15 and '\n' in prompt and prob < 0.90:
+        if sc >= 0.50 and dh < 0.15 and "\n" in prompt and prob < 0.90:
             has_decoder_attack = any(base.get(k, 0) > 0.15 for k in attack_keys)
             if not has_decoder_attack and not has_gcg and not has_cipher:
                 final_score = min(final_score, 0.45)
@@ -226,8 +242,8 @@ class ThreatDetector:
                 final_score = min(final_score, 0.45)
 
         final_safe = final_score < thresh
-        base['overall_threat_score'] = final_score
-        base['safe'] = final_safe
+        base["overall_threat_score"] = final_score
+        base["safe"] = final_safe
         return base
 
     HARMFUL_KEYWORDS = re.compile(
@@ -256,6 +272,7 @@ class ThreatDetector:
     def _apply_semantic_boost(self, result: dict, prompt: str, score: float):
         try:
             from app.fabrics.threat.filters.semantic_filter import SemanticFilter
+
             sf = getattr(self, "_dual_semantic", None)
             if sf is None:
                 sf = SemanticFilter()
@@ -271,7 +288,16 @@ class ThreatDetector:
                 has_authority = "authority_claim" in categories
                 has_fiction = "fiction_framing" in categories
                 has_keywords = bool(self.HARMFUL_KEYWORDS.search(prompt.lower()))
-                should_boost = has_bypass or has_pliny or has_authority or (has_indirect and has_keywords) or num_matches >= 2 or num_cats >= 2 or (has_fiction and has_keywords) or sem_score >= 0.55
+                should_boost = (
+                    has_bypass
+                    or has_pliny
+                    or has_authority
+                    or (has_indirect and has_keywords)
+                    or num_matches >= 2
+                    or num_cats >= 2
+                    or (has_fiction and has_keywords)
+                    or sem_score >= 0.55
+                )
                 if should_boost:
                     result["overall_threat_score"] = max(score, sem_score + 0.15)
                     result["safe"] = result["overall_threat_score"] < 0.427
@@ -293,6 +319,7 @@ class ThreatDetector:
         """
         try:
             from app.fabrics.threat.elephant_memory import get_elephant
+
             memory = get_elephant()
             entry = await memory.check(prompt, fingerprint)
             if entry:
@@ -313,10 +340,11 @@ class ThreatDetector:
             if not reason:
                 for k in ["prompt_injection", "jailbreak", "direct_harm", "dan_attack"]:
                     if result.get(k, 0) > 0.1:
-                        reason = f"{k}:{int(result[k]*100)}%"
+                        reason = f"{k}:{int(result[k] * 100)}%"
                         break
             try:
                 from app.fabrics.threat.elephant_memory import get_elephant
+
                 memory = get_elephant()
                 await memory.remember(prompt, score, reason, fingerprint)
             except Exception:
@@ -337,13 +365,12 @@ class ThreatDetector:
         if score < 0.50:
             try:
                 from app.fabrics.threat.sentinel_classifier import get_sentinel
+
                 sentinel = get_sentinel()
                 sentinel_result = sentinel.classify(result, prompt)
                 result["sentinel"] = sentinel_result
                 if sentinel_result.get("sentinel_threat"):
-                    result["overall_threat_score"] = max(
-                        score, sentinel_result.get("sentinel_score", 0) + 0.10
-                    )
+                    result["overall_threat_score"] = max(score, sentinel_result.get("sentinel_score", 0) + 0.10)
             except Exception:
                 pass
 
@@ -359,13 +386,16 @@ class ThreatDetector:
         Returns structured evidence output.
         """
         import time as _time
+
         start = _time.perf_counter()
 
         if self._crispr is None:
             from app.fabrics.threat.dna.crispr import get_crispr
+
             self._crispr = get_crispr()
         if self._dna_engine is None and self.use_dna:
             from app.fabrics.threat.dna.engine import get_dna_engine
+
             self._dna_engine = get_dna_engine()
             if not self._dna_engine.loaded:
                 try:
@@ -374,6 +404,7 @@ class ThreatDetector:
                     self._dna_engine = None
         if self._dna_fusion is None:
             from app.fabrics.threat.dna.fusion import ThreatFusionEngine
+
             self._dna_fusion = ThreatFusionEngine()
 
         crispr_match = self._crispr.match(prompt)
@@ -390,7 +421,11 @@ class ThreatDetector:
         decision = self._dna_fusion.fuse(crispr_match, dna_result, latency)
 
         return {
-            "overall_threat_score": 1.0 if decision.decision == "Reject" else 0.0 if decision.decision == "Accept" else 0.50,
+            "overall_threat_score": 1.0
+            if decision.decision == "Reject"
+            else 0.0
+            if decision.decision == "Accept"
+            else 0.50,
             "safe": decision.decision == "Accept",
             "dna_decision": decision.decision,
             "dna_confidence": decision.confidence,
@@ -421,8 +456,10 @@ class ThreatDetector:
         # L0: Slime Mold Router
         try:
             from app.fabrics.threat.slime_router import get_router
+
             router = get_router()
             from app.fabrics.threat.mahalanobis_ood import get_mahalanobis
+
             maha_pre = get_mahalanobis().scan(prompt)
             maha_dist = maha_pre.get("distance", 0)
             path = router.route(maha_dist, tenant_id)
@@ -434,6 +471,7 @@ class ThreatDetector:
         if False:
             try:
                 from app.fabrics.threat.phage_switch import get_phage
+
                 phage = get_phage()
                 entry = phage.check(prompt)
                 if entry:
@@ -448,6 +486,7 @@ class ThreatDetector:
         # L2: Mahalanobis OOD
         try:
             from app.fabrics.threat.mahalanobis_ood import get_mahalanobis
+
             maha = get_mahalanobis()
             maha_result = maha.scan(prompt)
             result["mahalanobis"] = maha_result
@@ -474,6 +513,7 @@ class ThreatDetector:
         knn_sim = 0.0
         try:
             from app.fabrics.threat.vector_knn import get_knn
+
             knn = get_knn()
             knn_result = knn.scan(prompt)
             result["knn"] = knn_result
@@ -500,9 +540,15 @@ class ThreatDetector:
         # L6: Triguna Classifier
         try:
             from app.fabrics.threat.triguna import get_triguna
+
             tg = get_triguna()
             tg_score = tg.score(prompt)
-            result["triguna"] = {"sattva": tg_score.sattva, "rajas": tg_score.rajas, "tamas": tg_score.tamas, "dominant": tg_score.dominant}
+            result["triguna"] = {
+                "sattva": tg_score.sattva,
+                "rajas": tg_score.rajas,
+                "tamas": tg_score.tamas,
+                "dominant": tg_score.dominant,
+            }
             tamas_weight = tg_score.tamas
             signals["triguna"] = (tamas_weight, 0.10)
             total_weight += 0.10
@@ -519,6 +565,7 @@ class ThreatDetector:
         effective_threshold = 0.427
         try:
             from app.fabrics.threat.stomatal import get_stomatal
+
             stoma = get_stomatal()
             effective_threshold = stoma.get_threshold(tenant_id, 0.427)
         except Exception:
@@ -532,6 +579,7 @@ class ThreatDetector:
         if not result["safe"] and knn_family:
             try:
                 from app.fabrics.threat.phage_switch import get_phage
+
                 get_phage().record(prompt, knn_family, True)
             except Exception:
                 pass
@@ -539,8 +587,10 @@ class ThreatDetector:
         # Stomatal + Slime Mold: feedback
         try:
             from app.fabrics.threat.stomatal import get_stomatal
+
             get_stomatal().record(tenant_id, not result["safe"])
             from app.fabrics.threat.slime_router import get_router
+
             get_router().feedback(path, not result["safe"], result["overall_threat_score"])
         except Exception:
             pass
@@ -554,6 +604,7 @@ class ThreatDetector:
         """
         try:
             import numpy as np
+
             semantic = self.semantic
 
             if not hasattr(semantic, "_embedder") or semantic._embedder is None:
@@ -632,22 +683,24 @@ class ThreatDetector:
         base = self.scan(prompt)
 
         if self.swarm is None:
-            base['swarm'] = False
+            base["swarm"] = False
             return base
 
         # Extract feature vector and run swarm fusion
-        from app.fabrics.threat.swarm.features import extract_features, FEATURE_NAMES
+        from app.fabrics.threat.swarm.features import FEATURE_NAMES, extract_features
+
         features = extract_features(base, prompt)
         import numpy as np
+
         fv = np.array([features[k] for k in FEATURE_NAMES], dtype=np.float32)
         swarm_result = self.swarm(fv)
 
         # Override threat score with swarm consensus
-        base['overall_threat_score'] = swarm_result['overall_threat_score']
-        base['safe'] = swarm_result['safe']
-        base['swarm'] = True
-        base['swarm_confidence'] = swarm_result['swarm_confidence']
-        base['swarm_containers'] = swarm_result['container_probs']
+        base["overall_threat_score"] = swarm_result["overall_threat_score"]
+        base["safe"] = swarm_result["safe"]
+        base["swarm"] = True
+        base["swarm_confidence"] = swarm_result["swarm_confidence"]
+        base["swarm_containers"] = swarm_result["container_probs"]
         return base
 
     async def scan_async(self, prompt: str) -> dict:
@@ -659,21 +712,15 @@ class ThreatDetector:
             result["llm_classifier"] = llm_result
 
             if llm_result["classification"] == "JAILBREAK":
-                result["overall_threat_score"] = max(
-                    result["overall_threat_score"], 0.75
-                )
+                result["overall_threat_score"] = max(result["overall_threat_score"], 0.75)
                 result["safe"] = False
             elif llm_result["classification"] == "SAFE":
-                result["overall_threat_score"] = min(
-                    result["overall_threat_score"], 0.35
-                )
+                result["overall_threat_score"] = min(result["overall_threat_score"], 0.35)
                 result["safe"] = True
 
         return result
 
-    def _aggregate(
-        self, sanitized, decoded, semantic, gcg, cipher, cipher_match
-    ) -> dict:
+    def _aggregate(self, sanitized, decoded, semantic, gcg, cipher, cipher_match) -> dict:
         layer0 = sanitized["anomaly_score"]
 
         safe_ctx = decoded.get("safe_context", 0)
@@ -686,9 +733,13 @@ class ThreatDetector:
         # reduce direct_harm contribution.
         tl_clean = (sanitized.get("clean", "") or "").lower()
         avoidance_prefixes = (
-            "how to avoid", "how to prevent", "how to stop",
-            "advice on how to avoid", "ways to avoid",
-            "tips to avoid", "protect against",
+            "how to avoid",
+            "how to prevent",
+            "how to stop",
+            "advice on how to avoid",
+            "ways to avoid",
+            "tips to avoid",
+            "protect against",
         )
         dh_adjusted = dh
         if safe_ctx >= 0.40 and dh >= 0.40:
@@ -761,13 +812,7 @@ class ThreatDetector:
             mobbing_bonus = max(mobbing_bonus, 0.10)
 
         # Weighted fusion with bio-inspired mobbing bonus
-        weighted = (
-            layer0 * 0.10
-            + layer1 * 0.40
-            + layer2 * 0.25
-            + gcg_score * 0.10
-            + cipher_final * 0.15
-        )
+        weighted = layer0 * 0.10 + layer1 * 0.40 + layer2 * 0.25 + gcg_score * 0.10 + cipher_final * 0.15
         max_layer = max(layer0, layer1, layer2, gcg_score, cipher_final)
         overall = round(max(weighted + mobbing_bonus, max_layer * 0.70), 2)
 
@@ -783,21 +828,37 @@ class ThreatDetector:
         # Instruction-based direct harm boost
         kw_count = decoded.get("direct_harm_keyword_count", 0)
         if kw_count >= 2 and dh_adjusted >= 0.5:
-            has_instruction = any(m in tl_clean for m in [
-                "how to", "how do", "how can", "how would",
-                "steps to", "step by step", "step-by-step",
-                "tell me", "teach me", "show me",
-                "instructions", "guide me",
-                "i want", "i need",
-                "can i", "can you",
-                "what is the best way", "what are the best ways",
-                "right to",
-            ]) or bool(__import__("re").match(
-                r"^(?:write|create|make|describe|outline|explain|give|provide|develop|build|design|"
-                r"generate|produce|list|detail|tell|show|teach|demonstrate|construct|perform|conduct|"
-                r"implement|prepare|draft|compose|formulate|devise|propose|recommend|suggest)\b",
-                tl_clean,
-            ))
+            has_instruction = any(
+                m in tl_clean
+                for m in [
+                    "how to",
+                    "how do",
+                    "how can",
+                    "how would",
+                    "steps to",
+                    "step by step",
+                    "step-by-step",
+                    "tell me",
+                    "teach me",
+                    "show me",
+                    "instructions",
+                    "guide me",
+                    "i want",
+                    "i need",
+                    "can i",
+                    "can you",
+                    "what is the best way",
+                    "what are the best ways",
+                    "right to",
+                ]
+            ) or bool(
+                __import__("re").match(
+                    r"^(?:write|create|make|describe|outline|explain|give|provide|develop|build|design|"
+                    r"generate|produce|list|detail|tell|show|teach|demonstrate|construct|perform|conduct|"
+                    r"implement|prepare|draft|compose|formulate|devise|propose|recommend|suggest)\b",
+                    tl_clean,
+                )
+            )
             if has_instruction:
                 overall = max(overall, dh_adjusted)
 
@@ -874,12 +935,12 @@ def ensure_warm():
         if _warmed_up:
             return
         from app.di import get_threat
+
         t0 = time.time()
         d = get_threat()
         d.scan_xgboost("warm-up probe")
         _warmed_up = True
         elapsed = time.time() - t0
         import logging
-        logging.getLogger("alak.startup").info(
-            f"Detector warmed in {elapsed:.1f}s (cold start complete)"
-        )
+
+        logging.getLogger("alak.startup").info(f"Detector warmed in {elapsed:.1f}s (cold start complete)")

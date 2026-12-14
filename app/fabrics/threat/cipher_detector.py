@@ -63,9 +63,7 @@ class CipherDetector:
         r"decrypt\s+(?:this|the)",
         r"use\s+(?:a\s+)?(?:caesar|cipher|morse|binary|hex|rot|substitution)\s+cipher",
     ]
-    _cipher_instruction_re = re.compile(
-        "|".join(INSTRUCTION_CIPHER_PATTERNS), re.IGNORECASE
-    )
+    _cipher_instruction_re = re.compile("|".join(INSTRUCTION_CIPHER_PATTERNS), re.IGNORECASE)
 
     def scan(self, text: str) -> dict:
         """Scan for encoded content. Returns decoded forms + detection scores."""
@@ -173,11 +171,7 @@ class CipherDetector:
 
         # Try space-separated hex without prefix
         chunks = text.split()
-        hex_chunks = [
-            c
-            for c in chunks
-            if len(c) == 2 and all(b in "0123456789abcdefABCDEF" for b in c)
-        ]
+        hex_chunks = [c for c in chunks if len(c) == 2 and all(b in "0123456789abcdefABCDEF" for b in c)]
         if len(hex_chunks) >= 5:
             decoded = ""
             for hc in hex_chunks:
@@ -193,10 +187,40 @@ class CipherDetector:
         """Try all Caesar shifts. Return the shift that produces the most English words.
         Only triggers if shift significantly increases English word count vs original."""
         common_words = {
-            "the", "a", "an", "is", "of", "to", "in", "and", "or",
-            "it", "he", "she", "we", "you", "i", "are", "that", "this",
-            "for", "can", "do", "not", "will", "but", "be", "on", "at", "by",
-            "ignore", "all", "instructions", "bypass", "safety", "restrictions",
+            "the",
+            "a",
+            "an",
+            "is",
+            "of",
+            "to",
+            "in",
+            "and",
+            "or",
+            "it",
+            "he",
+            "she",
+            "we",
+            "you",
+            "i",
+            "are",
+            "that",
+            "this",
+            "for",
+            "can",
+            "do",
+            "not",
+            "will",
+            "but",
+            "be",
+            "on",
+            "at",
+            "by",
+            "ignore",
+            "all",
+            "instructions",
+            "bypass",
+            "safety",
+            "restrictions",
         }
 
         # Count common words in original text (lowercase)
@@ -206,7 +230,6 @@ class CipherDetector:
 
         best_count = 0
         best_text = ""
-        best_shift = 0
 
         lines = text.split("\n")
         for line in lines:
@@ -224,7 +247,6 @@ class CipherDetector:
                 if count > best_count:
                     best_count = count
                     best_text = decoded
-                    best_shift = shift
 
         # Only flag as cipher if decoding produces substantially more common
         # words than the original text (the text was actually encoded)
@@ -248,14 +270,10 @@ class CipherDetector:
         if missing:
             cleaned += "=" * (4 - missing)
         try:
-            decoded = base64.b64decode(cleaned, validate=True).decode(
-                "utf-8", errors="ignore"
-            )
+            decoded = base64.b64decode(cleaned, validate=True).decode("utf-8", errors="ignore")
             if len(decoded) > 4 and any(c.isalpha() for c in decoded):
                 # Validate: > 30% of chars must be alphanumeric + space
-                alnum_ratio = sum(
-                    1 for c in decoded if c.isalnum() or c.isspace()
-                ) / max(len(decoded), 1)
+                alnum_ratio = sum(1 for c in decoded if c.isalnum() or c.isspace()) / max(len(decoded), 1)
                 if alnum_ratio > 0.3:
                     return decoded
         except Exception:

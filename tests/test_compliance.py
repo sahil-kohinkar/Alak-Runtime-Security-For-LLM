@@ -47,7 +47,8 @@ class TestCompliance:
             return_value={"conformity": "non_compliant", "violations": ["Article 9"]},
         ):
             result = await assess_conformity(
-                {"decision_id": "d1", "risk": "high"}, {"sub": "test"},
+                {"decision_id": "d1", "risk": "high"},
+                {"sub": "test"},
             )
 
         assert result.data["conformity"] == "non_compliant"
@@ -74,7 +75,8 @@ class TestCompliance:
             return_value={"overall": "pass", "checks": {"eu_ai_act": "pass"}},
         ):
             result = await full_compliance_assessment(
-                {"decision_id": "d1"}, {"sub": "test"},
+                {"decision_id": "d1"},
+                {"sub": "test"},
             )
 
         assert result.data["overall"] == "pass"
@@ -132,7 +134,12 @@ class TestCompliance:
 
         with patch("app.routers.compliance.ContestationEngine", return_value=mock_engine):
             result = await resolve_contestation(
-                "contest-1", "upheld", "New answer", "Reviewed", AsyncMock(), {"sub": "test"},
+                "contest-1",
+                "upheld",
+                "New answer",
+                "Reviewed",
+                AsyncMock(),
+                {"sub": "test"},
             )
 
         assert result.data.id == "contest-1"
@@ -160,9 +167,15 @@ class TestCompliance:
         from app.routers.compliance import contestation_stats
 
         mock_engine = MagicMock()
-        mock_engine.get_stats = AsyncMock(return_value={
-            "total": 10, "pending": 3, "upheld": 5, "overturned": 2, "overturn_rate": 20.0,
-        })
+        mock_engine.get_stats = AsyncMock(
+            return_value={
+                "total": 10,
+                "pending": 3,
+                "upheld": 5,
+                "overturned": 2,
+                "overturn_rate": 20.0,
+            }
+        )
 
         with patch("app.routers.compliance.ContestationEngine", return_value=mock_engine):
             result = await contestation_stats(AsyncMock(), {"sub": "test"})
@@ -176,8 +189,12 @@ class TestCompliance:
         from app.routers.compliance import compliance_audit
 
         mock_decision = MagicMock(
-            id="dec-1", domain="finance", confidence=0.95, risk="low",
-            hitl_escalated=False, evidence=[{"source": "doc-1"}],
+            id="dec-1",
+            domain="finance",
+            confidence=0.95,
+            risk="low",
+            hitl_escalated=False,
+            evidence=[{"source": "doc-1"}],
         )
 
         with patch(
@@ -268,10 +285,15 @@ class TestCompliance:
         from app.routers.compliance import audit_readiness
 
         mock_os = MagicMock()
-        mock_os.audit_readiness = AsyncMock(return_value={
-            "audit_readiness_score": 85, "audit_ready": True, "scores": {},
-            "assessment_date": "2026-01-01", "recommendations": [],
-        })
+        mock_os.audit_readiness = AsyncMock(
+            return_value={
+                "audit_readiness_score": 85,
+                "audit_ready": True,
+                "scores": {},
+                "assessment_date": "2026-01-01",
+                "recommendations": [],
+            }
+        )
 
         with patch("app.routers.compliance.ComplianceOS", return_value=mock_os):
             result = await audit_readiness(AsyncMock(), {"sub": "test"})
@@ -285,13 +307,15 @@ class TestCompliance:
         from app.routers.compliance import governance_report
 
         mock_os = MagicMock()
-        mock_os.governance_report = AsyncMock(return_value={
-            "report_type": "AI Governance Report",
-            "frameworks_covered": ["EU AI Act"],
-            "audit_readiness": {"audit_readiness_score": 80},
-            "risk_distribution": {"low": 5},
-            "top_recommendation": "Improve evidence",
-        })
+        mock_os.governance_report = AsyncMock(
+            return_value={
+                "report_type": "AI Governance Report",
+                "frameworks_covered": ["EU AI Act"],
+                "audit_readiness": {"audit_readiness_score": 80},
+                "risk_distribution": {"low": 5},
+                "top_recommendation": "Improve evidence",
+            }
+        )
 
         with patch("app.routers.compliance.ComplianceOS", return_value=mock_os):
             result = await governance_report(AsyncMock(), {"sub": "test"})
@@ -309,7 +333,8 @@ class TestCompliance:
             return_value={"valid": True, "chain_length": 3},
         ):
             result = await verify_trust_chain(
-                {"decision_id": "d1", "signatures": []}, {"sub": "test"},
+                {"decision_id": "d1", "signatures": []},
+                {"sub": "test"},
             )
 
         assert result.data["valid"] is True

@@ -4,9 +4,11 @@ Revision ID: elephant_memory_001
 Create Date: 2026-07-17
 """
 
-from alembic import op
-import sqlalchemy as sa
 from datetime import datetime, timezone
+
+import sqlalchemy as sa
+
+from alembic import op
 
 revision = "elephant_memory_001"
 down_revision = "3cfcb354bf81"

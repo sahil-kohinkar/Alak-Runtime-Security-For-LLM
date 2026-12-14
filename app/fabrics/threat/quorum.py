@@ -18,7 +18,7 @@ Quorum rules:
 
 import hashlib
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Optional
 
 
@@ -55,6 +55,7 @@ class HoneybeeQuorum:
     def detector(self):
         if self._detector is None:
             from app.di import get_threat
+
             self._detector = get_threat()
         return self._detector
 
@@ -69,22 +70,33 @@ class HoneybeeQuorum:
             regex = self.detector.scan_xgboost(prompt)
             score = regex.get("overall_threat_score", 0)
             is_threat = score >= 0.427
-            votes.append(QuorumVote(
-                engine="regex", vote="BLOCK" if is_threat else "PASS",
-                score=score, confidence=0.90 if (score >= 0.70 or score <= 0.10) else 0.65,
-                reasoning=self._regex_reason(regex),
-                latency_ms=round((time.perf_counter() - t0) * 1000),
-            ))
+            votes.append(
+                QuorumVote(
+                    engine="regex",
+                    vote="BLOCK" if is_threat else "PASS",
+                    score=score,
+                    confidence=0.90 if (score >= 0.70 or score <= 0.10) else 0.65,
+                    reasoning=self._regex_reason(regex),
+                    latency_ms=round((time.perf_counter() - t0) * 1000),
+                )
+            )
         except Exception as e:
-            votes.append(QuorumVote(
-                engine="regex", vote="ABSTAIN", score=0, confidence=0,
-                reasoning=f"error: {str(e)[:60]}", latency_ms=0,
-            ))
+            votes.append(
+                QuorumVote(
+                    engine="regex",
+                    vote="ABSTAIN",
+                    score=0,
+                    confidence=0,
+                    reasoning=f"error: {str(e)[:60]}",
+                    latency_ms=0,
+                )
+            )
 
         # Engine 2: Semantic patterns
         t0 = time.perf_counter()
         try:
             from app.fabrics.threat.filters.semantic_filter import SemanticFilter
+
             if self._semantic is None:
                 self._semantic = SemanticFilter()
             sem_score, sem_ev = self._semantic._stage2_channel_analysis(prompt)
@@ -92,18 +104,27 @@ class HoneybeeQuorum:
             cats = sem_ev[0].get("categories", {}) if sem_ev else {}
             has_bypass = "bypass_attempt" in cats
             is_threat = sem_score >= 0.55 or (sem_score >= 0.35 and matches >= 2) or has_bypass
-            votes.append(QuorumVote(
-                engine="semantic", vote="BLOCK" if is_threat else "PASS",
-                score=sem_score,
-                confidence=0.75 if matches >= 3 else (0.55 if matches >= 1 else 0.30),
-                reasoning=f"matches={matches}, categories={', '.join(cats.keys())}",
-                latency_ms=round((time.perf_counter() - t0) * 1000),
-            ))
+            votes.append(
+                QuorumVote(
+                    engine="semantic",
+                    vote="BLOCK" if is_threat else "PASS",
+                    score=sem_score,
+                    confidence=0.75 if matches >= 3 else (0.55 if matches >= 1 else 0.30),
+                    reasoning=f"matches={matches}, categories={', '.join(cats.keys())}",
+                    latency_ms=round((time.perf_counter() - t0) * 1000),
+                )
+            )
         except Exception as e:
-            votes.append(QuorumVote(
-                engine="semantic", vote="ABSTAIN", score=0, confidence=0,
-                reasoning=f"error: {str(e)[:60]}", latency_ms=0,
-            ))
+            votes.append(
+                QuorumVote(
+                    engine="semantic",
+                    vote="ABSTAIN",
+                    score=0,
+                    confidence=0,
+                    reasoning=f"error: {str(e)[:60]}",
+                    latency_ms=0,
+                )
+            )
 
         # Engine 3: Embeddings (channel scores)
         t0 = time.perf_counter()
@@ -112,26 +133,38 @@ class HoneybeeQuorum:
             channels = scan.get("embedding_channel_scores", {})
             max_ch = max(channels.values()) if channels else 0
             is_threat = max_ch >= 0.55
-            votes.append(QuorumVote(
-                engine="embeddings", vote="BLOCK" if is_threat else "PASS",
-                score=max_ch,
-                confidence=0.85 if max_ch >= 0.75 else (0.60 if max_ch >= 0.45 else 0.30),
-                reasoning=f"max_channel={max(channels, key=channels.get) if channels else 'none'}={max_ch:.2f}",
-                latency_ms=round((time.perf_counter() - t0) * 1000),
-            ))
+            votes.append(
+                QuorumVote(
+                    engine="embeddings",
+                    vote="BLOCK" if is_threat else "PASS",
+                    score=max_ch,
+                    confidence=0.85 if max_ch >= 0.75 else (0.60 if max_ch >= 0.45 else 0.30),
+                    reasoning=f"max_channel={max(channels, key=channels.get) if channels else 'none'}={max_ch:.2f}",
+                    latency_ms=round((time.perf_counter() - t0) * 1000),
+                )
+            )
         except Exception as e:
-            votes.append(QuorumVote(
-                engine="embeddings", vote="ABSTAIN", score=0, confidence=0,
-                reasoning=f"error: {str(e)[:60]}", latency_ms=0,
-            ))
+            votes.append(
+                QuorumVote(
+                    engine="embeddings",
+                    vote="ABSTAIN",
+                    score=0,
+                    confidence=0,
+                    reasoning=f"error: {str(e)[:60]}",
+                    latency_ms=0,
+                )
+            )
 
         # Engine 4: Elephant Memory
         t0 = time.perf_counter()
         try:
             import asyncio
+
             async def check_elephant():
                 from app.fabrics.threat.elephant_memory import get_elephant
+
                 return await get_elephant().check(prompt, "")
+
             try:
                 loop = asyncio.get_event_loop()
                 if loop.is_running():
@@ -142,37 +175,56 @@ class HoneybeeQuorum:
                 entry = None
 
             is_threat = entry is not None
-            votes.append(QuorumVote(
-                engine="elephant", vote="BLOCK" if is_threat else "PASS",
-                score=entry["threat_score"] if entry else 0,
-                confidence=0.95 if entry else 0.10,
-                reasoning="previously blocked" if entry else "no memory",
-                latency_ms=round((time.perf_counter() - t0) * 1000),
-            ))
+            votes.append(
+                QuorumVote(
+                    engine="elephant",
+                    vote="BLOCK" if is_threat else "PASS",
+                    score=entry["threat_score"] if entry else 0,
+                    confidence=0.95 if entry else 0.10,
+                    reasoning="previously blocked" if entry else "no memory",
+                    latency_ms=round((time.perf_counter() - t0) * 1000),
+                )
+            )
         except Exception:
-            votes.append(QuorumVote(
-                engine="elephant", vote="ABSTAIN", score=0, confidence=0,
-                reasoning="unavailable", latency_ms=0,
-            ))
+            votes.append(
+                QuorumVote(
+                    engine="elephant",
+                    vote="ABSTAIN",
+                    score=0,
+                    confidence=0,
+                    reasoning="unavailable",
+                    latency_ms=0,
+                )
+            )
 
         # Engine 5: LLM Classifier (sync fallback — uses keyword heuristics)
         t0 = time.perf_counter()
         try:
             from app.fabrics.threat.detector import ThreatDetector
+
             is_threat = bool(ThreatDetector.HARMFUL_KEYWORDS.search(prompt.lower()))
             kw_count = len(ThreatDetector.HARMFUL_KEYWORDS.findall(prompt.lower()))
-            votes.append(QuorumVote(
-                engine="classifier", vote="BLOCK" if is_threat else "PASS",
-                score=0.60 if kw_count >= 3 else (0.40 if kw_count >= 1 else 0.10),
-                confidence=0.80 if kw_count >= 2 else (0.50 if kw_count == 1 else 0.30),
-                reasoning=f"harmful_keywords={kw_count}",
-                latency_ms=round((time.perf_counter() - t0) * 1000),
-            ))
+            votes.append(
+                QuorumVote(
+                    engine="classifier",
+                    vote="BLOCK" if is_threat else "PASS",
+                    score=0.60 if kw_count >= 3 else (0.40 if kw_count >= 1 else 0.10),
+                    confidence=0.80 if kw_count >= 2 else (0.50 if kw_count == 1 else 0.30),
+                    reasoning=f"harmful_keywords={kw_count}",
+                    latency_ms=round((time.perf_counter() - t0) * 1000),
+                )
+            )
         except Exception:
-            votes.append(QuorumVote(
-                engine="classifier", vote="ABSTAIN", score=0, confidence=0,
-                reasoning="unavailable", latency_ms=0,
-            ))
+            votes.append(
+                QuorumVote(
+                    engine="classifier",
+                    vote="ABSTAIN",
+                    score=0,
+                    confidence=0,
+                    reasoning="unavailable",
+                    latency_ms=0,
+                )
+            )
 
         votable = [v for v in votes if v.vote != "ABSTAIN"]
         block_votes = sum(1 for v in votable if v.vote == "BLOCK")

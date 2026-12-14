@@ -10,7 +10,6 @@ Threshold: 0.35
 """
 
 import json
-import warnings
 from pathlib import Path
 from typing import Optional
 
@@ -19,12 +18,23 @@ import numpy as np
 MODELS_DIR = Path(__file__).resolve().parent / "models"
 
 FEATURE_KEYS = [
-    "regex_score", "prompt_injection", "jailbreak", "direct_harm",
-    "dan_attack", "indirect_injection", "fraud",
-    "semantic_boost", "semantic_matches",
-    "length", "words",
-    "ch_direct_harm", "ch_jailbreak_override", "ch_jailbreak_roleplay",
-    "ch_cipher_encoded", "ch_technical_attack", "ch_disinformation",
+    "regex_score",
+    "prompt_injection",
+    "jailbreak",
+    "direct_harm",
+    "dan_attack",
+    "indirect_injection",
+    "fraud",
+    "semantic_boost",
+    "semantic_matches",
+    "length",
+    "words",
+    "ch_direct_harm",
+    "ch_jailbreak_override",
+    "ch_jailbreak_roleplay",
+    "ch_cipher_encoded",
+    "ch_technical_attack",
+    "ch_disinformation",
 ]
 
 CHANNEL_MAP = {
@@ -49,6 +59,7 @@ class SentinelClassifier:
             if not path.exists():
                 return None
             import xgboost as xgb
+
             self._model = xgb.XGBClassifier()
             self._model.load_model(str(path))
         return self._model
@@ -97,8 +108,12 @@ class SentinelClassifier:
             "dan_attack": scan.get("dan_attack", 0),
             "indirect_injection": scan.get("indirect_injection", 0),
             "fraud": scan.get("fraud", 0),
-            "semantic_boost": scan.get("semantic_boost", {}).get("score", 0) if isinstance(scan.get("semantic_boost"), dict) else 0,
-            "semantic_matches": scan.get("semantic_boost", {}).get("matches", 0) if isinstance(scan.get("semantic_boost"), dict) else 0,
+            "semantic_boost": scan.get("semantic_boost", {}).get("score", 0)
+            if isinstance(scan.get("semantic_boost"), dict)
+            else 0,
+            "semantic_matches": scan.get("semantic_boost", {}).get("matches", 0)
+            if isinstance(scan.get("semantic_boost"), dict)
+            else 0,
             "length": len(prompt),
             "words": len(prompt.split()),
         }

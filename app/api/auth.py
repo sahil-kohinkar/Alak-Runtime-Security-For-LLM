@@ -1,7 +1,8 @@
 """API key authentication middleware."""
 
 import os
-from fastapi import Request, HTTPException, status
+
+from fastapi import HTTPException, Request, status
 
 
 def load_api_keys() -> list[str]:

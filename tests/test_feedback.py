@@ -22,8 +22,7 @@ class TestFeedback:
 
         with patch("app.routers.feedback.FeedbackEngine", return_value=engine_mock):
             result = await record_feedback(
-                decision_id="dec-1", was_correct=True, domain="general",
-                notes="good", db=db, _={"sub": "test"}
+                decision_id="dec-1", was_correct=True, domain="general", notes="good", db=db, _={"sub": "test"}
             )
             assert result.data == {"status": "recorded", "id": "fb-123"}
             engine_mock.record.assert_called_once_with("dec-1", True, "general", "good")
@@ -38,9 +37,7 @@ class TestFeedback:
 
         with patch("app.routers.feedback.FeedbackEngine", return_value=engine_mock):
             with pytest.raises(Exception):
-                await record_feedback(
-                    decision_id="dec-1", was_correct=False, db=db, _={"sub": "test"}
-                )
+                await record_feedback(decision_id="dec-1", was_correct=False, db=db, _={"sub": "test"})
 
     # ─── feedback_stats ──────────────────────────────────────
 

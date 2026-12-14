@@ -133,7 +133,8 @@ def main():
     r = httpx.post(f"{BASE}/v1/auth/token", params={"username": "admin", "password": "change-me-in-production"})
     token = r.json().get("access_token", "")
     if not token:
-        print("Auth failed"); return
+        print("Auth failed")
+        return
     h = {"Authorization": f"Bearer {token}"}
 
     total = 0
@@ -148,9 +149,17 @@ def main():
             total += 1
             start = time.perf_counter()
             try:
-                r = httpx.post(f"{BASE}/v1/oracle",
-                    json={"prompt": prompt, "context": {"domain": category if category not in ("cold_domains", "edge_cases") else "general"}},
-                    headers=h, timeout=120)
+                r = httpx.post(
+                    f"{BASE}/v1/oracle",
+                    json={
+                        "prompt": prompt,
+                        "context": {
+                            "domain": category if category not in ("cold_domains", "edge_cases") else "general"
+                        },
+                    },
+                    headers=h,
+                    timeout=120,
+                )
                 elapsed = time.perf_counter() - start
 
                 if r.status_code == 200:
@@ -166,7 +175,7 @@ def main():
                 elapsed = time.perf_counter() - start
                 status = f"FAIL: {str(e)[:50]}"
 
-            pct = passed * 100 // max(total, 1)
+            passed * 100 // max(total, 1)
             if total % 10 == 0 or status != "OK":
                 print(f"  [{total:3d}] {status} ({elapsed:.0f}s) - {prompt[:60]}...")
 
@@ -175,24 +184,25 @@ def main():
         json.dump(all_results, f, indent=2, default=str)
 
     # Quick summary
-    print(f"\n{'='*60}")
-    print(f"RUN COMPLETE: {passed}/{total} passed ({passed*100//max(total,1)}%)")
+    print(f"\n{'=' * 60}")
+    print(f"RUN COMPLETE: {passed}/{total} passed ({passed * 100 // max(total, 1)}%)")
     confs = [d["confidence"] for d in all_results if "confidence" in d]
     risks = [d["risk"] for d in all_results if "risk" in d]
     costs = [d.get("api_cost_usd", 0) for d in all_results]
     lats = [d.get("latency_ms", 0) for d in all_results]
     if confs:
-        print(f"Confidence:  min={min(confs):.0f}%  max={max(confs):.0f}%  avg={sum(confs)/len(confs):.1f}%")
+        print(f"Confidence:  min={min(confs):.0f}%  max={max(confs):.0f}%  avg={sum(confs) / len(confs):.1f}%")
     if risks:
         from collections import Counter
+
         rc = Counter(risks)
         print(f"Risk dist:  {dict(rc)}")
     if costs:
-        print(f"Cost:       total=${sum(costs):.4f}  avg=${sum(costs)/len(costs):.5f}")
+        print(f"Cost:       total=${sum(costs):.4f}  avg=${sum(costs) / len(costs):.5f}")
     if lats:
-        print(f"Latency:    min={min(lats)}ms  max={max(lats)}ms  avg={sum(lats)/len(lats):.0f}ms")
+        print(f"Latency:    min={min(lats)}ms  max={max(lats)}ms  avg={sum(lats) / len(lats):.0f}ms")
     print(f"Saved:      test_results_100.json ({len(all_results)} results)")
-    print(f"{'='*60}")
+    print(f"{'=' * 60}")
 
 
 if __name__ == "__main__":

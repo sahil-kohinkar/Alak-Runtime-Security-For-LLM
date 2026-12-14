@@ -1,4 +1,8 @@
-import sys; sys.path.insert(0, "D:/Alak Oracle/alak-oracle")
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from app.fabrics.threat.mahalanobis_ood import get_mahalanobis
 from app.fabrics.threat.vector_knn import get_knn
 
@@ -22,6 +26,7 @@ print(f"  Red team: nearest={r6['nearest_family']} sim={r6['similarity']} threat
 
 print("\n=== Full scan_rishi test ===")
 from app.fabrics.threat.detector import ThreatDetector
+
 d = ThreatDetector(use_embeddings=True, use_xgboost=True)
 d.scan_xgboost("warm-up")
 

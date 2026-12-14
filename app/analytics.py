@@ -19,9 +19,7 @@ async def get_analytics(db: AsyncSession) -> dict:
 
     # ── Summary stats ──
     total = await db.scalar(select(func.count(Decision.id)))
-    flagged = await db.scalar(
-        select(func.count(Decision.id)).where(Decision.hitl_escalated == True)
-    )
+    flagged = await db.scalar(select(func.count(Decision.id)).where(Decision.hitl_escalated == True))
 
     avg_confidence = await db.scalar(select(func.avg(Decision.confidence))) or 0
     avg_latency = await db.scalar(select(func.avg(Decision.latency_ms))) or 0
@@ -29,9 +27,7 @@ async def get_analytics(db: AsyncSession) -> dict:
 
     # Feedback accuracy
     fb_total = await db.scalar(select(func.count(FeedbackRecord.id)))
-    fb_correct = await db.scalar(
-        select(func.count(FeedbackRecord.id)).where(FeedbackRecord.was_correct == True)
-    )
+    fb_correct = await db.scalar(select(func.count(FeedbackRecord.id)).where(FeedbackRecord.was_correct == True))
     accuracy = round(fb_correct / fb_total * 100, 1) if fb_total > 0 else None
 
     summary = {
@@ -66,11 +62,7 @@ async def get_analytics(db: AsyncSession) -> dict:
     ]
 
     # ── Risk distribution ──
-    risk_dist = await db.execute(
-        select(Decision.risk, func.count(Decision.id).label("count")).group_by(
-            Decision.risk
-        )
-    )
+    risk_dist = await db.execute(select(Decision.risk, func.count(Decision.id).label("count")).group_by(Decision.risk))
     risk = {row.risk: row.count for row in risk_dist}
     risk_colors = {
         "low": "#4ADE80",
@@ -83,21 +75,11 @@ async def get_analytics(db: AsyncSession) -> dict:
     threat_buckets = {"safe": 0, "low": 0, "medium": 0, "high": 0, "critical": 0}
     threat_result = await db.execute(
         select(
-            func.sum(func.case((Decision.threat_score < 0.2, 1), else_=0)).label(
-                "safe"
-            ),
-            func.sum(
-                func.case((Decision.threat_score.between(0.2, 0.4), 1), else_=0)
-            ).label("low"),
-            func.sum(
-                func.case((Decision.threat_score.between(0.4, 0.6), 1), else_=0)
-            ).label("medium"),
-            func.sum(
-                func.case((Decision.threat_score.between(0.6, 0.8), 1), else_=0)
-            ).label("high"),
-            func.sum(func.case((Decision.threat_score >= 0.8, 1), else_=0)).label(
-                "critical"
-            ),
+            func.sum(func.case((Decision.threat_score < 0.2, 1), else_=0)).label("safe"),
+            func.sum(func.case((Decision.threat_score.between(0.2, 0.4), 1), else_=0)).label("low"),
+            func.sum(func.case((Decision.threat_score.between(0.4, 0.6), 1), else_=0)).label("medium"),
+            func.sum(func.case((Decision.threat_score.between(0.6, 0.8), 1), else_=0)).label("high"),
+            func.sum(func.case((Decision.threat_score >= 0.8, 1), else_=0)).label("critical"),
         )
     )
     row = threat_result.one_or_none()
@@ -110,9 +92,7 @@ async def get_analytics(db: AsyncSession) -> dict:
 
     # ── Cost per model (from model_consensus JSON) ──
     cost_by_model: dict[str, float] = {}
-    all_decisions = await db.execute(
-        select(Decision.model_consensus, Decision.api_cost_usd)
-    )
+    all_decisions = await db.execute(select(Decision.model_consensus, Decision.api_cost_usd))
     for consensus, cost in all_decisions:
         if not consensus:
             continue
@@ -124,15 +104,10 @@ async def get_analytics(db: AsyncSession) -> dict:
                 cost_by_model[provider] = cost_by_model.get(provider, 0) + cost_per_vote
         except Exception:
             pass
-    model_costs = [
-        {"model": k, "cost": round(v, 4)}
-        for k, v in sorted(cost_by_model.items(), key=lambda x: -x[1])[:6]
-    ]
+    model_costs = [{"model": k, "cost": round(v, 4)} for k, v in sorted(cost_by_model.items(), key=lambda x: -x[1])[:6]]
 
     # ── Latest drift alerts ──
-    latest_drift = await db.execute(
-        select(DriftSnapshot).order_by(DriftSnapshot.created_at.desc()).limit(3)
-    )
+    latest_drift = await db.execute(select(DriftSnapshot).order_by(DriftSnapshot.created_at.desc()).limit(3))
     drift = []
     for ds in latest_drift.scalars():
         drift.append(
@@ -165,9 +140,7 @@ async def get_analytics(db: AsyncSession) -> dict:
 
     # ── Changed decisions (version changes) ──
     changed = await db.execute(
-        select(func.count(DecisionVersion.id)).where(
-            DecisionVersion.change_summary.like("%answer_changed%")
-        )
+        select(func.count(DecisionVersion.id)).where(DecisionVersion.change_summary.like("%answer_changed%"))
     )
     answer_changes = await changed.scalar() or 0
 

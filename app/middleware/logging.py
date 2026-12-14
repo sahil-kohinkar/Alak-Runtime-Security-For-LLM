@@ -36,9 +36,7 @@ class AuditLogger:
                 "query": response_data.get("query", "")[:200],
                 "confidence": response_data.get("confidence"),
                 "risk": response_data.get("risk"),
-                "threat_score": response_data.get("threat_assessment", {}).get(
-                    "overall_threat_score"
-                ),
+                "threat_score": response_data.get("threat_assessment", {}).get("overall_threat_score"),
                 "hitl_escalated": response_data.get("hitl_escalated"),
                 "latency_ms": latency_ms,
                 "timestamp": datetime.now(timezone.utc).isoformat(),

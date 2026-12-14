@@ -22,24 +22,16 @@ class MarketplacePackage(Base):
     id = Column(String, primary_key=True)
     name = Column(String, nullable=False, index=True)
     version = Column(String, default="1.0.0")
-    category = Column(
-        String, nullable=False
-    )  # finance, legal, medical, cybersecurity, etc.
+    category = Column(String, nullable=False)  # finance, legal, medical, cybersecurity, etc.
     author = Column(String, default="")
     description = Column(String, default="")
-    graph_schema = Column(
-        JSON, default=list
-    )  # [{source, target, relation, weight, confidence}]
+    graph_schema = Column(JSON, default=list)  # [{source, target, relation, weight, confidence}]
     policies = Column(JSON, default=list)  # [{name, type, condition, action, priority}]
     prompt_templates = Column(JSON, default=list)  # [{name, template, domain}]
     compliance_rules = Column(JSON, default=list)  # [{framework, rule, threshold}]
-    risk_models = Column(
-        JSON, default=dict
-    )  # {domain_sensitivity, confidence_caps, etc.}
+    risk_models = Column(JSON, default=dict)  # {domain_sensitivity, confidence_caps, etc.}
     install_count = Column(JSON, default=0)
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class Marketplace:
@@ -81,9 +73,7 @@ class Marketplace:
 
     async def install(self, package_name: str, graphify) -> dict:
         """Install a marketplace package into the running Oracle."""
-        result = await self.db.execute(
-            select(MarketplacePackage).where(MarketplacePackage.name == package_name)
-        )
+        result = await self.db.execute(select(MarketplacePackage).where(MarketplacePackage.name == package_name))
         pkg = result.scalar_one_or_none()
         if not pkg:
             return {"status": "not_found"}
@@ -124,9 +114,7 @@ class Marketplace:
         }
 
     async def list_packages(self, category: str | None = None) -> list[dict]:
-        query = select(MarketplacePackage).order_by(
-            MarketplacePackage.install_count.desc()
-        )
+        query = select(MarketplacePackage).order_by(MarketplacePackage.install_count.desc())
         if category:
             query = query.where(MarketplacePackage.category == category)
         result = await self.db.execute(query)
@@ -216,8 +204,6 @@ class Marketplace:
             },
         ]
         for d in defaults:
-            existing = await self.db.execute(
-                select(MarketplacePackage).where(MarketplacePackage.name == d["name"])
-            )
+            existing = await self.db.execute(select(MarketplacePackage).where(MarketplacePackage.name == d["name"]))
             if not existing.scalar_one_or_none():
                 await self.publish(**d)

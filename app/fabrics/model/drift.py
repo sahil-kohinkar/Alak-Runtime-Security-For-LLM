@@ -113,9 +113,7 @@ class DriftDetector:
             }
 
         # Get baseline from last snapshot
-        result = await self.db.execute(
-            select(DriftSnapshot).order_by(DriftSnapshot.created_at.desc()).limit(2)
-        )
+        result = await self.db.execute(select(DriftSnapshot).order_by(DriftSnapshot.created_at.desc()).limit(2))
         snapshots = result.scalars().all()
 
         if len(snapshots) < 2:
@@ -205,9 +203,7 @@ class DriftDetector:
         )
 
     async def _query_latest_snapshot(self):
-        result = await self.db.execute(
-            select(DriftSnapshot).order_by(DriftSnapshot.created_at.desc()).limit(1)
-        )
+        result = await self.db.execute(select(DriftSnapshot).order_by(DriftSnapshot.created_at.desc()).limit(1))
         return result.scalar_one_or_none()
 
     @staticmethod

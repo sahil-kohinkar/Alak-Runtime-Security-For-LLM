@@ -41,14 +41,18 @@ async def slack_slash_command(
     slack = SlackIntegration()
     parsed = slack.parse_slash_command(text)
     if not parsed["prompt"]:
-        return Envelope(data={
-            "response_type": "ephemeral",
-            "text": 'Usage: /alak "your question" [--domain finance]',
-        })
-    return Envelope(data={
-        "response_type": "in_channel",
-        "text": f"*Query sent to Alak:*\n> {parsed['prompt']}\n\nContext: {parsed['context']}\n\n_Waiting for Oracle response..._",
-    })
+        return Envelope(
+            data={
+                "response_type": "ephemeral",
+                "text": 'Usage: /alak "your question" [--domain finance]',
+            }
+        )
+    return Envelope(
+        data={
+            "response_type": "in_channel",
+            "text": f"*Query sent to Alak:*\n> {parsed['prompt']}\n\nContext: {parsed['context']}\n\n_Waiting for Oracle response..._",
+        }
+    )
 
 
 @router.get("/v1/digest", response_model=Envelope, summary="Generate decision digest")

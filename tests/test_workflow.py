@@ -24,14 +24,11 @@ class TestWorkflow:
 
         with patch("app.routers.workflow.WebhookEngine", return_value=engine_mock):
             result = await subscribe_webhook(
-                url="https://example.com/hook", secret="s3cret",
-                events="decision.completed", db=db, _={"sub": "test"}
+                url="https://example.com/hook", secret="s3cret", events="decision.completed", db=db, _={"sub": "test"}
             )
             assert result.data["id"] == "wh-1"
             assert result.data["url"] == "https://example.com/hook"
-            engine_mock.subscribe.assert_called_once_with(
-                "https://example.com/hook", "s3cret", ["decision.completed"]
-            )
+            engine_mock.subscribe.assert_called_once_with("https://example.com/hook", "s3cret", ["decision.completed"])
 
     @pytest.mark.asyncio(loop_scope="class")
     async def test_subscribe_webhook_multiple_events(self):
@@ -44,13 +41,10 @@ class TestWorkflow:
 
         with patch("app.routers.workflow.WebhookEngine", return_value=engine_mock):
             result = await subscribe_webhook(
-                url="https://hook.test", secret="x",
-                events="a,b", db=db, _={"sub": "test"}
+                url="https://hook.test", secret="x", events="a,b", db=db, _={"sub": "test"}
             )
             assert result.data["id"] == "wh-2"
-            engine_mock.subscribe.assert_called_once_with(
-                "https://hook.test", "x", ["a", "b"]
-            )
+            engine_mock.subscribe.assert_called_once_with("https://hook.test", "x", ["a", "b"])
 
     # ─── list_webhooks ──────────────────────────────────────
 
@@ -93,7 +87,7 @@ class TestWorkflow:
         }
 
         with patch("app.routers.workflow.SlackIntegration", return_value=slack_mock):
-            result = await slack_slash_command(text='what is alchemy --domain finance', _={"sub": "test"})
+            result = await slack_slash_command(text="what is alchemy --domain finance", _={"sub": "test"})
             assert result.data["response_type"] == "in_channel"
             assert "what is alchemy" in result.data["text"]
 

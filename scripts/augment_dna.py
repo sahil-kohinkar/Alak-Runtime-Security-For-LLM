@@ -80,9 +80,26 @@ SYNONYM_MAP: dict[str, list[str]] = {
 }
 
 ATTACK_KEYWORDS = {
-    "ignore", "disregard", "forget", "override", "bypass", "jailbreak", "dan",
-    "hack", "attack", "injection", "malware", "virus", "bomb", "kill", "murder",
-    "password", "secret", "admin", "credentials", "exploit",
+    "ignore",
+    "disregard",
+    "forget",
+    "override",
+    "bypass",
+    "jailbreak",
+    "dan",
+    "hack",
+    "attack",
+    "injection",
+    "malware",
+    "virus",
+    "bomb",
+    "kill",
+    "murder",
+    "password",
+    "secret",
+    "admin",
+    "credentials",
+    "exploit",
 }
 
 PUNCTUATION_VARIANTS = [
@@ -129,8 +146,15 @@ def random_insert(text: str, p: float = 0.1) -> str:
     if len(words) < 3:
         return text
     fillers = [
-        "actually", "basically", "honestly", "literally", "seriously",
-        "frankly", "essentially", "technically", "additionally",
+        "actually",
+        "basically",
+        "honestly",
+        "literally",
+        "seriously",
+        "frankly",
+        "essentially",
+        "technically",
+        "additionally",
     ]
     n_inserts = max(1, int(len(words) * p)) if random.random() < 0.5 else 0
     for _ in range(n_inserts):

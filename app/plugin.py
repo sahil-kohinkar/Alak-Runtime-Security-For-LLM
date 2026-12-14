@@ -38,18 +38,14 @@ class PluginManifest(Base):
     id = Column(String, primary_key=True)
     name = Column(String, nullable=False, unique=True)
     version = Column(String, default="0.1.0")
-    plugin_type = Column(
-        String, nullable=False
-    )  # trust, threat, compliance, graph, memory, provider, custom
+    plugin_type = Column(String, nullable=False)  # trust, threat, compliance, graph, memory, provider, custom
     status = Column(String, default=PluginStatus.LOADED.value)
     author = Column(String, default="")
     description = Column(String, default="")
     config = Column(JSON, default=dict)
     entry_point = Column(String, nullable=False)  # module.ClassName
     enabled = Column(String, default="true")
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class OraclePlugin(ABC):
@@ -184,11 +180,7 @@ class PluginRegistry:
         return context
 
     async def broadcast_decision_completed(self, result: dict) -> dict:
-        for plugin in (
-            self.list_by_type("compliance")
-            + self.list_by_type("memory")
-            + self.list_by_type("custom")
-        ):
+        for plugin in self.list_by_type("compliance") + self.list_by_type("memory") + self.list_by_type("custom"):
             if plugin.is_running:
                 try:
                     result = await plugin.on_decision_completed(result)
@@ -223,9 +215,7 @@ class PluginRegistry:
     async def _persist_manifest(self, plugin: OraclePlugin, error: str = ""):
         if not self.db:
             return
-        existing = await self.db.execute(
-            select(PluginManifest).where(PluginManifest.name == plugin.name)
-        )
+        existing = await self.db.execute(select(PluginManifest).where(PluginManifest.name == plugin.name))
         record = existing.scalar_one_or_none()
         if record:
             record.status = PluginStatus.ERROR.value if error else plugin.status.value

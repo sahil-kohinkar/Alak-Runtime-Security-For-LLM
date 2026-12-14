@@ -6,11 +6,9 @@ When budget is exhausted, deep analysis is skipped (fast path only).
 """
 
 import threading
-import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 from typing import Optional
-
 
 PLAN_BUDGETS = {
     "free": 0.10,
@@ -79,9 +77,7 @@ class CostTracker:
     def get(self, tenant_id: str, plan: str = "free") -> TenantBudget:
         if tenant_id not in self.tenants:
             daily = PLAN_BUDGETS.get(plan, 0.10)
-            self.tenants[tenant_id] = TenantBudget(
-                tenant_id=tenant_id, plan=plan, daily_limit=daily
-            )
+            self.tenants[tenant_id] = TenantBudget(tenant_id=tenant_id, plan=plan, daily_limit=daily)
         return self.tenants[tenant_id]
 
     def record(self, tenant_id: str, amount_usd: float, blocked: bool = False):

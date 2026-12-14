@@ -31,7 +31,10 @@ class RegexFilter(BaseFilter):
                 _ = self.detector
             except Exception as e:
                 return FilterResult(
-                    name=self.name, score=0.0, confidence=0.0, decisive=False,
+                    name=self.name,
+                    score=0.0,
+                    confidence=0.0,
+                    decisive=False,
                     evidence=[{"type": "startup", "message": "detector load failed"}],
                     error=str(e),
                 )

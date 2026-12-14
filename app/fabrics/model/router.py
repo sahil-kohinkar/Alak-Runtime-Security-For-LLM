@@ -34,9 +34,7 @@ class TieredRouter:
         all_responses = []
 
         # ── Tier 1: Single cheap model ──
-        t1_results = await self.consensus.query_all(
-            prompt, context, providers=[cheap_model]
-        )
+        t1_results = await self.consensus.query_all(prompt, context, providers=[cheap_model])
         all_responses.extend(t1_results)
         cost1 = self.consensus.estimate_cost(t1_results)
         total_cost += cost1
@@ -50,9 +48,7 @@ class TieredRouter:
             answer = t1_results[0].answer
         else:
             self._stats["escalated"] += 1
-            t2_results = await self.consensus.query_all(
-                prompt, context, providers=tier2
-            )
+            t2_results = await self.consensus.query_all(prompt, context, providers=tier2)
             all_responses.extend(t2_results)
             total_cost += self.consensus.estimate_cost(t2_results)
 

@@ -84,9 +84,7 @@ class TestOracleDecide:
         assert result["trust_ledger"] == {"hash": "abc"}
         assert result["invariant_check"] == {"valid": True}
         assert result["failure_prediction"] == {"failure_probability": 0.01}
-        fusion.decide.assert_called_once_with(
-            query="test query", context={"feedback_accuracy": 0.9}
-        )
+        fusion.decide.assert_called_once_with(query="test query", context={"feedback_accuracy": 0.9})
 
     @pytest.mark.asyncio(loop_scope="class")
     async def test_with_feedback_context(self):
@@ -260,9 +258,7 @@ class TestGraphSearch:
         from app.routers.oracle import graph_search
 
         graphify = MagicMock()
-        graphify.search_relevant = AsyncMock(
-            return_value=[{"node": "test", "score": 0.95}]
-        )
+        graphify.search_relevant = AsyncMock(return_value=[{"node": "test", "score": 0.95}])
         token = {"sub": "test", "tenant_id": "tenant-1"}
 
         result = await graph_search("test query", graphify, token)

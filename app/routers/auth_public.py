@@ -15,7 +15,7 @@ from app.config import settings
 from app.database import get_db
 from app.middleware.auth import create_access_token, create_refresh_token
 from app.middleware.rate_limit import auth_rate_limiter
-from app.models.auth import Tenant, User, PasswordResetToken
+from app.models.auth import PasswordResetToken, Tenant, User
 from app.schemas.auth import (
     ForgotPasswordRequest,
     LoginRequest,
@@ -44,9 +44,7 @@ async def register(
     if not body.email or "@" not in body.email:
         raise HTTPException(status_code=400, detail="Valid email required")
     if len(body.password) < 8:
-        raise HTTPException(
-            status_code=400, detail="Password must be at least 8 characters"
-        )
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
 
     existing = await db.execute(select(User).where(User.email == body.email))
     if existing.scalar_one_or_none():
@@ -93,9 +91,7 @@ async def login(
 ):
     result = await db.execute(select(User).where(User.email == body.email))
     user = result.scalar_one_or_none()
-    if not user or not bcrypt.checkpw(
-        body.password.encode(), user.hashed_password.encode()
-    ):
+    if not user or not bcrypt.checkpw(body.password.encode(), user.hashed_password.encode()):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Account is disabled")
@@ -151,8 +147,10 @@ async def forgot_password(
 
     # In production, send email via SendGrid/Mailgun here
     # send_reset_email(user.email, token)
-    return {"message": "If that email is registered, a reset link has been sent.",
-            "reset_token": token}  # Remove 'reset_token' in production
+    return {
+        "message": "If that email is registered, a reset link has been sent.",
+        "reset_token": token,
+    }  # Remove 'reset_token' in production
 
 
 @router.post("/v1/auth/reset-password")
@@ -181,9 +179,7 @@ async def reset_password(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    user.hashed_password = bcrypt.hashpw(
-        body.new_password.encode(), bcrypt.gensalt()
-    ).decode()
+    user.hashed_password = bcrypt.hashpw(body.new_password.encode(), bcrypt.gensalt()).decode()
     reset.used = True
     await db.commit()
 
@@ -244,19 +240,24 @@ async def oauth_google(
         raise HTTPException(status_code=501, detail="Google OAuth not configured")
 
     async with httpx.AsyncClient() as c:
-        token_resp = await c.post("https://oauth2.googleapis.com/token", data={
-            "client_id": settings.google_client_id,
-            "client_secret": settings.google_client_secret,
-            "code": code,
-            "grant_type": "authorization_code",
-            "redirect_uri": redirect_uri,
-        })
+        token_resp = await c.post(
+            "https://oauth2.googleapis.com/token",
+            data={
+                "client_id": settings.google_client_id,
+                "client_secret": settings.google_client_secret,
+                "code": code,
+                "grant_type": "authorization_code",
+                "redirect_uri": redirect_uri,
+            },
+        )
         if token_resp.status_code != 200:
             raise HTTPException(status_code=401, detail="Invalid OAuth code")
 
         tokens = token_resp.json()
-        user_resp = await c.get("https://www.googleapis.com/oauth2/v2/userinfo",
-                                 headers={"Authorization": f"Bearer {tokens['access_token']}"})
+        user_resp = await c.get(
+            "https://www.googleapis.com/oauth2/v2/userinfo",
+            headers={"Authorization": f"Bearer {tokens['access_token']}"},
+        )
         if user_resp.status_code != 200:
             raise HTTPException(status_code=401, detail="Failed to get user info")
 
@@ -274,11 +275,15 @@ async def oauth_github(
         raise HTTPException(status_code=501, detail="GitHub OAuth not configured")
 
     async with httpx.AsyncClient() as c:
-        token_resp = await c.post("https://github.com/login/oauth/access_token", data={
-            "client_id": settings.github_client_id,
-            "client_secret": settings.github_client_secret,
-            "code": code,
-        }, headers={"Accept": "application/json"})
+        token_resp = await c.post(
+            "https://github.com/login/oauth/access_token",
+            data={
+                "client_id": settings.github_client_id,
+                "client_secret": settings.github_client_secret,
+                "code": code,
+            },
+            headers={"Accept": "application/json"},
+        )
         if token_resp.status_code != 200:
             raise HTTPException(status_code=401, detail="Invalid OAuth code")
 
@@ -286,16 +291,18 @@ async def oauth_github(
         if "error" in tokens:
             raise HTTPException(status_code=401, detail=tokens.get("error_description", "OAuth failed"))
 
-        user_resp = await c.get("https://api.github.com/user",
-                                headers={"Authorization": f"Bearer {tokens['access_token']}"})
+        user_resp = await c.get(
+            "https://api.github.com/user", headers={"Authorization": f"Bearer {tokens['access_token']}"}
+        )
         if user_resp.status_code != 200:
             raise HTTPException(status_code=401, detail="Failed to get user info")
 
         user_info = user_resp.json()
 
         # Get email separately (may not be in base user info)
-        email_resp = await c.get("https://api.github.com/user/emails",
-                                  headers={"Authorization": f"Bearer {tokens['access_token']}"})
+        email_resp = await c.get(
+            "https://api.github.com/user/emails", headers={"Authorization": f"Bearer {tokens['access_token']}"}
+        )
         emails = email_resp.json() if email_resp.status_code == 200 else []
         primary_email = next((e["email"] for e in emails if e.get("primary")), user_info.get("email", ""))
         if not primary_email:

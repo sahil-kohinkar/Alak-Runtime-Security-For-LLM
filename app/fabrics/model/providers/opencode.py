@@ -54,9 +54,7 @@ class OpenCodeProvider(BaseProvider):
             {"role": "system", "content": system_msg},
             {
                 "role": "user",
-                "content": f"Context:\n{context}\n\nQuestion:\n{prompt}"
-                if context
-                else prompt,
+                "content": f"Context:\n{context}\n\nQuestion:\n{prompt}" if context else prompt,
             },
         ]
 

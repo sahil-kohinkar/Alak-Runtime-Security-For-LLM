@@ -38,9 +38,11 @@ async def login(username: str, password: str, tenant_id: str = "default"):
     if username == "admin" and password == settings.jwt_secret_key:
         from app.middleware.auth import create_access_token
 
-        return Envelope(data={
-            "access_token": create_access_token({"sub": username}, tenant_id),
-            "token_type": "bearer",
-            "tenant_id": tenant_id,
-        })
+        return Envelope(
+            data={
+                "access_token": create_access_token({"sub": username}, tenant_id),
+                "token_type": "bearer",
+                "tenant_id": tenant_id,
+            }
+        )
     raise HTTPException(status_code=401, detail="Invalid credentials")

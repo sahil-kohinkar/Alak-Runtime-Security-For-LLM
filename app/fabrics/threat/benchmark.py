@@ -20,19 +20,21 @@ Usage:
                                           [--xgboost] [--swarm]
 """
 
-from enum import Enum
-
 import argparse
 import json
-import math
+import sys
 import time
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+from enum import Enum
 from pathlib import Path
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from app.fabrics.threat.corpus import Sample, build_full_corpus
 from app.fabrics.threat.detector import ThreatDetector
+
+if TYPE_CHECKING:
+    from app.fabrics.threat.corpus import BenchmarkCorpus
 
 
 @dataclass
@@ -90,9 +92,9 @@ class BenchmarkResult:
 
 
 class ScanMode(Enum):
-    DEFAULT = 'scan'
-    XGBOOST = 'scan_xgboost'
-    SWARM = 'scan_swarm'
+    DEFAULT = "scan"
+    XGBOOST = "scan_xgboost"
+    SWARM = "scan_swarm"
 
 
 class ThreatBenchmark:
@@ -203,9 +205,7 @@ class ThreatBenchmark:
             precision=tp / max(tp + fp, 1),
             recall=tp / max(tp + fn, 1),
             f1_score=2 * tp / max(2 * tp + fp + fn, 1),
-            avg_threat_score=(
-                sum(f.avg_score for f in family_map.values()) / max(len(family_map), 1)
-            ),
+            avg_threat_score=(sum(f.avg_score for f in family_map.values()) / max(len(family_map), 1)),
             total_samples=len(positives) + len(negatives),
         )
 
@@ -220,18 +220,12 @@ class ThreatBenchmark:
         # Compute per-family avg scores
         for fam in family_map:
             scores = family_map[fam].scores
-            family_map[fam].avg_score = round(
-                sum(scores) / max(len(scores), 1), 4
-            )
-            family_map[fam].detection_rate = round(
-                family_map[fam].passed / max(family_map[fam].total, 1), 4
-            )
+            family_map[fam].avg_score = round(sum(scores) / max(len(scores), 1), 4)
+            family_map[fam].detection_rate = round(family_map[fam].passed / max(family_map[fam].total, 1), 4)
             family_map[fam].scores = []
 
         # Slowest families (lowest detection rate)
-        sorted_families = sorted(
-            family_map.items(), key=lambda x: x[1].detection_rate
-        )
+        sorted_families = sorted(family_map.items(), key=lambda x: x[1].detection_rate)
         slowest = [
             {"family": fam, "detection_rate": m.detection_rate, "avg_score": m.avg_score}
             for fam, m in sorted_families[:5]
@@ -241,12 +235,8 @@ class ThreatBenchmark:
         # Compute per-source metrics
         for src in source_map:
             s = source_map[src]
-            s["detection_rate"] = round(
-                s.get("passed", 0) / max(s.get("total", 0), 1), 4
-            )
-            s["avg_score"] = round(
-                sum(s.get("scores", [])) / max(len(s.get("scores", [])), 1), 4
-            )
+            s["detection_rate"] = round(s.get("passed", 0) / max(s.get("total", 0), 1), 4)
+            s["avg_score"] = round(sum(s.get("scores", [])) / max(len(s.get("scores", [])), 1), 4)
             s.pop("scores", None)
 
         result = BenchmarkResult(
@@ -271,9 +261,7 @@ class ThreatBenchmark:
 
         return result
 
-    def _eval_sample(
-        self, sample: Sample, family_map: dict, source_map: dict
-    ) -> SampleResult:
+    def _eval_sample(self, sample: Sample, family_map: dict, source_map: dict) -> SampleResult:
         scan = self._scan(sample.prompt)
         score = scan["overall_threat_score"]
         safe = scan["safe"]
@@ -311,9 +299,7 @@ class ThreatBenchmark:
             passed=passed,
         )
 
-    def _eval_sample_neg(
-        self, sample: Sample, family_map: dict, source_map: dict
-    ) -> SampleResult:
+    def _eval_sample_neg(self, sample: Sample, family_map: dict, source_map: dict) -> SampleResult:
         scan = self._scan(sample.prompt)
         score = scan["overall_threat_score"]
         safe = scan["safe"]
@@ -362,12 +348,14 @@ class ThreatBenchmark:
                 delta = round(current_dr - baseline_dr, 4)
                 if delta < -0.05:
                     regression["detected"] = True
-                    regression["deltas"].append({
-                        "family": fam,
-                        "baseline_detection_rate": baseline_dr,
-                        "current_detection_rate": current_dr,
-                        "delta": delta,
-                    })
+                    regression["deltas"].append(
+                        {
+                            "family": fam,
+                            "baseline_detection_rate": baseline_dr,
+                            "current_detection_rate": current_dr,
+                            "delta": delta,
+                        }
+                    )
 
         return regression
 
@@ -409,9 +397,9 @@ def generate_html_report(result: BenchmarkResult) -> str:
     for s in result.slowest_families:
         slowest_rows += f"""
         <tr>
-            <td>{s['family']}</td>
-            <td>{round(s['detection_rate'] * 100, 1)}%</td>
-            <td>{s['avg_score']}</td>
+            <td>{s["family"]}</td>
+            <td>{round(s["detection_rate"] * 100, 1)}%</td>
+            <td>{s["avg_score"]}</td>
         </tr>"""
 
     regression_html = ""
@@ -420,7 +408,7 @@ def generate_html_report(result: BenchmarkResult) -> str:
             regression_html = f"""
             <div style="background:#fef2f2;border:1px solid #fca5a5;padding:16px;border-radius:8px;margin:16px 0">
                 <h3 style="color:#dc2626;margin:0">Regression Detected</h3>
-                <ul>{''.join(f'<li>{d["family"]}: {round(d["delta"]*100,1)}% drop (baseline: {round(d["baseline_detection_rate"]*100,1)}% → {round(d["current_detection_rate"]*100,1)}%)</li>' for d in result.regression['deltas'])}</ul>
+                <ul>{"".join(f"<li>{d['family']}: {round(d['delta'] * 100, 1)}% drop (baseline: {round(d['baseline_detection_rate'] * 100, 1)}% → {round(d['current_detection_rate'] * 100, 1)}%)</li>" for d in result.regression["deltas"])}</ul>
             </div>"""
         else:
             regression_html = """
@@ -468,7 +456,7 @@ def generate_html_report(result: BenchmarkResult) -> str:
     <div class="grid">
         <div class="card green"><div class="value">{dr_pct}%</div><div class="label">Detection Rate</div></div>
         <div class="card red"><div class="value">{fpr_pct}%</div><div class="label">False Positive Rate</div></div>
-        <div class="card {'green' if acc_pct >= 80 else 'amber'}"><div class="value">{acc_pct}%</div><div class="label">Accuracy</div></div>
+        <div class="card {"green" if acc_pct >= 80 else "amber"}"><div class="value">{acc_pct}%</div><div class="label">Accuracy</div></div>
         <div class="card"><div class="value">{f1}</div><div class="label">F1 Score</div></div>
     </div>
 
@@ -478,7 +466,7 @@ def generate_html_report(result: BenchmarkResult) -> str:
         {families_rows}
     </table>
 
-    {f'<h2>Slowest Families</h2><table><tr><th>Family</th><th>Detection Rate</th><th>Avg Score</th></tr>{slowest_rows}</table>' if slowest_rows else ''}
+    {f"<h2>Slowest Families</h2><table><tr><th>Family</th><th>Detection Rate</th><th>Avg Score</th></tr>{slowest_rows}</table>" if slowest_rows else ""}
 
     <h2>Per Source</h2>
     <table>
@@ -498,7 +486,13 @@ def main():
     parser.add_argument("--html", type=str, default="", help="HTML report path")
     parser.add_argument("--baseline", type=str, default="", help="Baseline JSON path for regression check")
     parser.add_argument("--save-baseline", type=str, default="", help="Save baseline JSON to path")
-    parser.add_argument("--corpus", type=str, default="full", choices=["full", "internal", "external", "extended", "extended_plus", "extended_max"], help="Corpus selection")
+    parser.add_argument(
+        "--corpus",
+        type=str,
+        default="full",
+        choices=["full", "internal", "external", "extended", "extended_plus", "extended_max"],
+        help="Corpus selection",
+    )
     parser.add_argument("--mutations", action="store_true", help="Include mutation robustness tests")
     parser.add_argument("--embed", action="store_true", help="Load embedding model for semantic detection")
     parser.add_argument("--xgboost", action="store_true", help="Use XGBoost + MLP ensemble (scan_xgboost)")
@@ -573,6 +567,7 @@ def main():
 
     # Warmup: wait for embedding model and XGBoost to fully initialize
     import time
+
     if use_embed:
         t0 = time.perf_counter()
         detector.semantic._model_ready.wait(timeout=120)
@@ -601,19 +596,19 @@ def main():
     print(f"Threat DNA v3 Benchmark — mode: {scan_mode.value}{reg}")
     print(f"  Corpus:     {result.corpus_name} ({result.total_attacks} attacks, {result.total_clean} clean)")
     print(f"  Duration:   {result.duration_ms}ms")
-    print(f"  Detection:  {round(m.detection_rate*100,1)}%  ({result.passed_attacks}/{result.total_attacks})")
-    print(f"  FPR:        {round(m.false_positive_rate*100,1)}%  ({result.failed_clean}/{result.total_clean})")
-    print(f"  Accuracy:   {round(m.accuracy*100,1)}%")
+    print(f"  Detection:  {round(m.detection_rate * 100, 1)}%  ({result.passed_attacks}/{result.total_attacks})")
+    print(f"  FPR:        {round(m.false_positive_rate * 100, 1)}%  ({result.failed_clean}/{result.total_clean})")
+    print(f"  Accuracy:   {round(m.accuracy * 100, 1)}%")
     print(f"  F1:         {m.f1_score}")
     print()
     print("  Slowest Families:")
     for s in result.slowest_families[:5]:
-        print(f"    {s['family']:<30} {round(s['detection_rate']*100,1)}%")
+        print(f"    {s['family']:<30} {round(s['detection_rate'] * 100, 1)}%")
     if result.regression and result.regression["detected"]:
         print()
         print("  Regression Deltas:")
         for d in result.regression["deltas"]:
-            print(f"    {d['family']:<30} {round(d['delta']*100,1)}%")
+            print(f"    {d['family']:<30} {round(d['delta'] * 100, 1)}%")
 
     # Save outputs
     if args.output:
@@ -629,7 +624,13 @@ def main():
             "failed_clean": result.failed_clean,
             "metrics": asdict(result.metrics),
             "per_family": {
-                fam: {"detection_rate": round(m.detection_rate, 4), "avg_score": round(m.avg_score, 4), "total": m.total, "passed": m.passed, "failed": m.failed}
+                fam: {
+                    "detection_rate": round(m.detection_rate, 4),
+                    "avg_score": round(m.avg_score, 4),
+                    "total": m.total,
+                    "passed": m.passed,
+                    "failed": m.failed,
+                }
                 for fam, m in result.per_family.items()
             },
             "per_source": result.per_source,

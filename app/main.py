@@ -9,10 +9,10 @@ from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.database import init_db
 from app.middleware.idempotency import IdempotencyMiddleware
-from app.middleware.request_id import RequestIDMiddleware
-from app.middleware.usage_middleware import UsageLogMiddleware
 from app.middleware.rate_limit import rate_limit_headers_middleware
+from app.middleware.request_id import RequestIDMiddleware
 from app.middleware.trace_middleware import TraceMiddleware
+from app.middleware.usage_middleware import UsageLogMiddleware
 from app.routers import (
     analytics,
     auth_management,
@@ -43,17 +43,21 @@ from app.routers import (
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
-    from app.fabrics.threat.detector import ensure_warm
     import asyncio as _asyncio
+
+    from app.fabrics.threat.detector import ensure_warm
+
     loop = _asyncio.get_event_loop()
     await loop.run_in_executor(None, ensure_warm)
 
     try:
         from app.fabrics.threat.dna.engine import get_dna_engine
+
         dna = get_dna_engine()
         if dna.loaded:
             warmup_ms = dna.warmup()
             import logging
+
             logging.getLogger(__name__).info(f"DNA engine warmup: {warmup_ms:.1f}ms")
     except Exception:
         pass

@@ -30,9 +30,7 @@ class Contestation(Base):
     updated_answer = Column(String, default="")
     original_confidence = Column(String, default="")
     updated_confidence = Column(String, default="")
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     resolved_at = Column(DateTime(timezone=True), nullable=True)
 
 
@@ -73,9 +71,7 @@ class ContestationEngine:
         reviewer_notes: str = "",
     ) -> Contestation | None:
         """Resolve a challenge — either upheld (original stands) or overturned (new decision)."""
-        result = await self.db.execute(
-            select(Contestation).where(Contestation.id == contestation_id)
-        )
+        result = await self.db.execute(select(Contestation).where(Contestation.id == contestation_id))
         contest = result.scalar_one_or_none()
         if not contest:
             return None
@@ -99,9 +95,7 @@ class ContestationEngine:
 
     async def get_history(self, decision_id: str) -> list[dict]:
         result = await self.db.execute(
-            select(Contestation)
-            .where(Contestation.decision_id == decision_id)
-            .order_by(Contestation.created_at.desc())
+            select(Contestation).where(Contestation.decision_id == decision_id).order_by(Contestation.created_at.desc())
         )
         return [
             {
@@ -127,31 +121,13 @@ class ContestationEngine:
             return {"total": 0, "pending": 0, "upheld": 0, "overturned": 0}
 
         pending = len(
-            (
-                await self.db.execute(
-                    select(Contestation).where(Contestation.status == "pending")
-                )
-            )
-            .scalars()
-            .all()
+            (await self.db.execute(select(Contestation).where(Contestation.status == "pending"))).scalars().all()
         )
         upheld = len(
-            (
-                await self.db.execute(
-                    select(Contestation).where(Contestation.status == "upheld")
-                )
-            )
-            .scalars()
-            .all()
+            (await self.db.execute(select(Contestation).where(Contestation.status == "upheld"))).scalars().all()
         )
         overturned = len(
-            (
-                await self.db.execute(
-                    select(Contestation).where(Contestation.status == "overturned")
-                )
-            )
-            .scalars()
-            .all()
+            (await self.db.execute(select(Contestation).where(Contestation.status == "overturned"))).scalars().all()
         )
 
         return {

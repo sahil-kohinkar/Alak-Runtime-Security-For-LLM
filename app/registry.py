@@ -26,9 +26,7 @@ class ProviderHealth(Base):
     id = Column(String, primary_key=True)
     provider_name = Column(String, nullable=False, index=True)
     is_healthy = Column(Boolean, default=True)
-    last_checked = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    last_checked = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     last_error = Column(String, default="")
     avg_latency_ms = Column(Float, default=0)
     success_rate = Column(Float, default=1.0)
@@ -146,34 +144,26 @@ class ProviderRegistry:
             import uuid
 
             existing = await self.db.execute(
-                select(ProviderHealth).where(
-                    ProviderHealth.provider_name == provider_name
-                )
+                select(ProviderHealth).where(ProviderHealth.provider_name == provider_name)
             )
             record = existing.scalar_one_or_none()
             if record:
                 record.is_healthy = result["healthy"]
                 record.last_checked = datetime.now(timezone.utc)
-                record.last_error = (
-                    result.get("error", "") if not result["healthy"] else ""
-                )
+                record.last_error = result.get("error", "") if not result["healthy"] else ""
                 if result["healthy"]:
                     record.avg_latency_ms = result["latency_ms"]
                     record.total_calls += 1
                 else:
                     record.total_failures += 1
-                record.success_rate = record.total_calls / max(
-                    record.total_calls + record.total_failures, 1
-                )
+                record.success_rate = record.total_calls / max(record.total_calls + record.total_failures, 1)
             else:
                 record = ProviderHealth(
                     id=str(uuid.uuid4()),
                     provider_name=provider_name,
                     is_healthy=result["healthy"],
                     last_error=result.get("error", "") if not result["healthy"] else "",
-                    avg_latency_ms=result.get("latency_ms", 0)
-                    if result["healthy"]
-                    else 0,
+                    avg_latency_ms=result.get("latency_ms", 0) if result["healthy"] else 0,
                     total_calls=1 if result["healthy"] else 0,
                     total_failures=0 if result["healthy"] else 1,
                 )

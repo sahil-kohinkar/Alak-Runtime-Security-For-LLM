@@ -113,9 +113,7 @@ class RegulatoryOracle:
             {
                 "check": "Data Quality (no excessive reliance on insufficient data)",
                 "passed": not cold_start,
-                "detail": "Cold start warning"
-                if cold_start
-                else "Adequate data coverage",
+                "detail": "Cold start warning" if cold_start else "Adequate data coverage",
             }
         )
 
@@ -149,9 +147,7 @@ class RegulatoryOracle:
             "jurisdiction": "Colorado",
             "checks": checks,
             "compliant": all_passed,
-            "compliance_score": round(
-                sum(1 for c in checks if c["passed"]) / max(len(checks), 1) * 100, 1
-            ),
+            "compliance_score": round(sum(1 for c in checks if c["passed"]) / max(len(checks), 1) * 100, 1),
             "required_actions": [c["check"] for c in checks if not c["passed"]],
         }
 
@@ -170,8 +166,7 @@ class RegulatoryOracle:
             {
                 "clause": "6 — Planning",
                 "check": "Risk assessment performed",
-                "passed": decision_result.get("risk") is not None
-                and decision_result.get("risk_score", 0) >= 0,
+                "passed": decision_result.get("risk") is not None and decision_result.get("risk_score", 0) >= 0,
                 "detail": f"Risk: {decision_result.get('risk', 'unknown')} (score: {decision_result.get('risk_score', 0):.2f})",
             },
             {
@@ -210,9 +205,7 @@ class RegulatoryOracle:
             "compliance_score": round(passed / total * 100, 1),
             "clauses_met": passed,
             "clauses_total": total,
-            "readiness": "certification_ready"
-            if passed >= 5
-            else "gap_assessment_needed",
+            "readiness": "certification_ready" if passed >= 5 else "gap_assessment_needed",
         }
 
     # ── SOC2 Readiness ──
@@ -228,8 +221,7 @@ class RegulatoryOracle:
             {
                 "criterion": "Security",
                 "check": "Threat detection active and logging enabled",
-                "passed": threat.get("safe", True)
-                or decision_result.get("hitl_escalated", False),
+                "passed": threat.get("safe", True) or decision_result.get("hitl_escalated", False),
                 "detail": f"Threat score: {threat.get('overall_threat_score', 0):.2f}",
             }
         )
@@ -298,11 +290,7 @@ class RegulatoryOracle:
         soc2 = cls.soc2_readiness(decision_result)
 
         frameworks = [eu, nyc, co, iso, soc2]
-        compliant_count = sum(
-            1
-            for f in frameworks
-            if f.get("compliant", False) or f.get("compliance_score", 0) >= 80
-        )
+        compliant_count = sum(1 for f in frameworks if f.get("compliant", False) or f.get("compliance_score", 0) >= 80)
         total = len(frameworks)
 
         return {

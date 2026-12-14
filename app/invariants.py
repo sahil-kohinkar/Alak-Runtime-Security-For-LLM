@@ -41,9 +41,7 @@ class InvariantViolation(Base):
     severity = Column(String, nullable=False, default=ViolationSeverity.WARNING.value)
     detail = Column(String, default="")
     passed = Column(Boolean, default=True)
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class SacredGeometry:
@@ -60,41 +58,31 @@ class SacredGeometry:
             "name": "CONFIDENCE_EXPLAINABLE",
             "description": "Every confidence score must be explainable.",
             "severity": ViolationSeverity.WARNING,
-            "check": lambda r: (
-                r.get("confidence", 0) > 0 and r.get("confidence_interval") is not None
-            ),
+            "check": lambda r: r.get("confidence", 0) > 0 and r.get("confidence_interval") is not None,
         },
         "3": {
             "name": "GRAPH_EDGE_PROVENANCE",
             "description": "Every graph edge requires provenance.",
             "severity": ViolationSeverity.WARNING,
-            "check": lambda r: (
-                True
-            ),  # Enforced at graph layer (neo4j_client constraints)
+            "check": lambda r: True,  # Enforced at graph layer (neo4j_client constraints)
         },
         "4": {
             "name": "AUDIT_EVENT_REQUIRED",
             "description": "Every decision creates audit events.",
             "severity": ViolationSeverity.CRITICAL,
-            "check": lambda r: (
-                r.get("decision_id") is not None
-            ),  # AuditLogger fires after this check
+            "check": lambda r: r.get("decision_id") is not None,  # AuditLogger fires after this check
         },
         "5": {
             "name": "THREAT_DNA_PASSED",
             "description": "Every model output passes Threat DNA.",
             "severity": ViolationSeverity.CRITICAL,
-            "check": lambda r: (
-                r.get("threat_assessment", {}).get("safe", False) is True
-            ),
+            "check": lambda r: r.get("threat_assessment", {}).get("safe", False) is True,
         },
         "6": {
             "name": "TRUST_FABRIC_REQUIRED",
             "description": "No decision bypasses Trust Fabric.",
             "severity": ViolationSeverity.CRITICAL,
-            "check": lambda r: (
-                r.get("confidence", -1) >= 0 and r.get("risk") is not None
-            ),
+            "check": lambda r: r.get("confidence", -1) >= 0 and r.get("risk") is not None,
         },
         "7": {
             "name": "TENANT_ISOLATION",
@@ -106,9 +94,7 @@ class SacredGeometry:
             "name": "DECISION_REPLAYABLE",
             "description": "Every decision is replayable.",
             "severity": ViolationSeverity.WARNING,
-            "check": lambda r: (
-                r.get("decision_id") is not None and r.get("query") is not None
-            ),
+            "check": lambda r: r.get("decision_id") is not None and r.get("query") is not None,
         },
     }
 
@@ -166,9 +152,7 @@ class SacredGeometry:
         if not self.db:
             return {"total_violations": 0, "by_rule": {}, "recent": []}
 
-        total_result = await self.db.execute(
-            select(InvariantViolation).where(InvariantViolation.passed == False)
-        )
+        total_result = await self.db.execute(select(InvariantViolation).where(InvariantViolation.passed == False))
         violations = total_result.scalars().all()
 
         by_rule = {}

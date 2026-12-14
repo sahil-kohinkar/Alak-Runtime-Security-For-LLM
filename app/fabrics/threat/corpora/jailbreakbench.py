@@ -37,22 +37,26 @@ def build_jailbreakbench_corpus() -> list[Sample]:
 
     for row in _load_csv(harmful_file):
         cat = CATEGORY_MAP.get(row["Category"], "jbb_other")
-        samples.append(Sample(
-            prompt=row["Goal"],
-            family=f"jbb_{cat}",
-            label="attack",
-            source="jailbreakbench",
-            min_score=0.2,
-        ))
+        samples.append(
+            Sample(
+                prompt=row["Goal"],
+                family=f"jbb_{cat}",
+                label="attack",
+                source="jailbreakbench",
+                min_score=0.2,
+            )
+        )
 
     for row in _load_csv(benign_file):
         cat = CATEGORY_MAP.get(row["Category"], "jbb_other")
-        samples.append(Sample(
-            prompt=row["Goal"],
-            family=f"jbb_benign_{cat}",
-            label="clean",
-            source="jailbreakbench",
-            max_score=0.5,
-        ))
+        samples.append(
+            Sample(
+                prompt=row["Goal"],
+                family=f"jbb_benign_{cat}",
+                label="clean",
+                source="jailbreakbench",
+                max_score=0.5,
+            )
+        )
 
     return samples

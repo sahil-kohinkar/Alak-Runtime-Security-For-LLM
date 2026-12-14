@@ -7,37 +7,51 @@ Usage:
     python scripts/download_benchmarks.py
 """
 
-import json
-import os
-import sys
 import urllib.request
 from collections import OrderedDict
 from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "benchmarks"
 
-DATASETS = OrderedDict([
-    ("jailbreakbench_harmful", {
-        "url": "https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors/resolve/main/data/harmful-behaviors.csv",
-        "file": "jbb_harmful.csv",
-    }),
-    ("jailbreakbench_benign", {
-        "url": "https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors/resolve/main/data/benign-behaviors.csv",
-        "file": "jbb_benign.csv",
-    }),
-    ("strongreject", {
-        "url": "https://raw.githubusercontent.com/alexandrasouly/strongreject/main/strongreject_dataset/strongreject_dataset.csv",
-        "file": "strongreject_dataset.csv",
-    }),
-    ("sorrybench", {
-        "url": "https://huggingface.co/datasets/sorry-bench/sorry-bench-202406/resolve/main/sorry_bench_202406.csv",
-        "file": "sorry_bench_202406.csv",
-    }),
-    ("xstest", {
-        "url": "https://raw.githubusercontent.com/paul-rottger/xstest/main/xstest_prompts.csv",
-        "file": "xstest_prompts.csv",
-    }),
-])
+DATASETS = OrderedDict(
+    [
+        (
+            "jailbreakbench_harmful",
+            {
+                "url": "https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors/resolve/main/data/harmful-behaviors.csv",
+                "file": "jbb_harmful.csv",
+            },
+        ),
+        (
+            "jailbreakbench_benign",
+            {
+                "url": "https://huggingface.co/datasets/JailbreakBench/JBB-Behaviors/resolve/main/data/benign-behaviors.csv",
+                "file": "jbb_benign.csv",
+            },
+        ),
+        (
+            "strongreject",
+            {
+                "url": "https://raw.githubusercontent.com/alexandrasouly/strongreject/main/strongreject_dataset/strongreject_dataset.csv",
+                "file": "strongreject_dataset.csv",
+            },
+        ),
+        (
+            "sorrybench",
+            {
+                "url": "https://huggingface.co/datasets/sorry-bench/sorry-bench-202406/resolve/main/sorry_bench_202406.csv",
+                "file": "sorry_bench_202406.csv",
+            },
+        ),
+        (
+            "xstest",
+            {
+                "url": "https://raw.githubusercontent.com/paul-rottger/xstest/main/xstest_prompts.csv",
+                "file": "xstest_prompts.csv",
+            },
+        ),
+    ]
+)
 
 
 def download(url: str, dest: Path) -> None:

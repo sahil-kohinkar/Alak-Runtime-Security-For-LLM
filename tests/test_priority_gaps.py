@@ -65,9 +65,7 @@ class TestDriftDetection:
 
         _recent_buffer.clear()
         token = get_token(client)
-        r = client.post(
-            "/v1/drift/snapshot", headers={"Authorization": f"Bearer {token}"}
-        )
+        r = client.post("/v1/drift/snapshot", headers={"Authorization": f"Bearer {token}"})
         assert r.status_code == 200
         assert r.json()["data"]["status"] == "insufficient_data"
 
@@ -87,10 +85,7 @@ class TestDriftDetection:
                         "app.fabrics.model.consensus.ConsensusEngine.estimate_cost",
                         return_value=0.001,
                     ):
-                        mock_q.return_value = [
-                            ModelResponse("openai", "Test", 85.0 + i, 1000)
-                            for i in range(2)
-                        ]
+                        mock_q.return_value = [ModelResponse("openai", "Test", 85.0 + i, 1000) for i in range(2)]
                         for i in range(6):
                             client.post(
                                 "/v1/oracle",
@@ -99,9 +94,7 @@ class TestDriftDetection:
                             )
 
         # Now snapshot should have data
-        r = client.post(
-            "/v1/drift/snapshot", headers={"Authorization": f"Bearer {token}"}
-        )
+        r = client.post("/v1/drift/snapshot", headers={"Authorization": f"Bearer {token}"})
         assert r.status_code == 200
         data = r.json()["data"]
         assert data["status"] == "snapshot_created"
@@ -168,9 +161,7 @@ class TestDecisionVersioning:
                         "app.fabrics.model.consensus.ConsensusEngine.estimate_cost",
                         return_value=0.001,
                     ):
-                        mock_q.return_value = [
-                            ModelResponse("openai", "Invest", 90.0, 1000)
-                        ]
+                        mock_q.return_value = [ModelResponse("openai", "Invest", 90.0, 1000)]
                         client.post(
                             "/v1/oracle",
                             json={"prompt": "Should we enter Brazil market?"},
@@ -191,9 +182,7 @@ class TestDecisionVersioning:
                         "app.fabrics.model.consensus.ConsensusEngine.estimate_cost",
                         return_value=0.001,
                     ):
-                        mock_q.return_value = [
-                            ModelResponse("openai", "Don't Invest", 75.0, 1000)
-                        ]
+                        mock_q.return_value = [ModelResponse("openai", "Don't Invest", 75.0, 1000)]
                         client.post(
                             "/v1/oracle",
                             json={"prompt": "Should we enter Brazil market?"},
@@ -214,9 +203,7 @@ class TestDecisionVersioning:
 
     def test_changed_decisions_endpoint(self, client):
         token = get_token(client)
-        r = client.get(
-            "/v1/versions/changed", headers={"Authorization": f"Bearer {token}"}
-        )
+        r = client.get("/v1/versions/changed", headers={"Authorization": f"Bearer {token}"})
         assert r.status_code == 200
         assert isinstance(r.json()["data"], list)
 

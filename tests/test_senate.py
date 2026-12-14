@@ -62,11 +62,9 @@ class TestSenateDebate:
             patch("app.routers.senate.get_consensus", return_value=consensus),
             patch("app.routers.senate.OracleSenate", return_value=senate),
         ):
-            result = await senate_debate("Test?", db=db, _=token)
+            await senate_debate("Test?", db=db, _=token)
 
-        senate.debate.assert_called_once_with(
-            "Test?", "", ["opencode-flash", "opencode-mimo", "opencode-pro"], 1
-        )
+        senate.debate.assert_called_once_with("Test?", "", ["opencode-flash", "opencode-mimo", "opencode-pro"], 1)
 
     @pytest.mark.asyncio(loop_scope="class")
     async def test_error(self):
@@ -140,7 +138,7 @@ class TestSenateV2Debate:
             patch("app.routers.senate.get_consensus", return_value=consensus),
             patch("app.routers.senate.OracleSenateV2", return_value=senate_v2),
         ):
-            result = await senate_v2_debate("Test?", _=token)
+            await senate_v2_debate("Test?", _=token)
 
         senate_v2.debate.assert_called_once_with(
             "Test?", "", "opencode-pro", "opencode-flash", "opencode-mimo", "opencode-pro"

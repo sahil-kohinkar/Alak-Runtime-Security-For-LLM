@@ -43,13 +43,9 @@ class AuthContext:
 def create_access_token(data: dict, tenant_id: str = "default") -> str:
     to_encode = data.copy()
     to_encode.update({"tenant_id": tenant_id})
-    expire = datetime.now(timezone.utc) + timedelta(
-        minutes=settings.access_token_expire_minutes
-    )
+    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_expire_minutes)
     to_encode.update({"exp": expire})
-    return jwt.encode(
-        to_encode, settings.jwt_secret_key, algorithm=settings.jwt_algorithm
-    )
+    return jwt.encode(to_encode, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
 
 
 def create_refresh_token() -> str:
@@ -73,19 +69,13 @@ async def verify_api_key_from_db(
         return None
 
     key_hash = hash_api_key(api_key)
-    result = await db.execute(
-        select(APIKey).where(APIKey.key_hash == key_hash, APIKey.is_active == True)
-    )
+    result = await db.execute(select(APIKey).where(APIKey.key_hash == key_hash, APIKey.is_active == True))
     key_row = result.scalar_one_or_none()
     if not key_row:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key"
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
 
     if key_row.expires_at and key_row.expires_at < datetime.now(timezone.utc):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="API key expired"
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="API key expired")
 
     key_row.last_used_at = datetime.now(timezone.utc)
     await db.commit()
@@ -110,9 +100,7 @@ async def verify_jwt_from_header(
         return None
     token = credentials.credentials
     try:
-        payload = jwt.decode(
-            token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm]
-        )
+        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
         return AuthContext(
             tenant_id=payload.get("tenant_id", "default"),
             user_id=payload.get("sub", ""),
@@ -121,9 +109,7 @@ async def verify_jwt_from_header(
             token=payload,
         )
     except JWTError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
 
 
 async def get_auth_context(
@@ -137,9 +123,7 @@ async def get_auth_context(
     ctx = await verify_jwt_from_header(credentials)
     if ctx:
         return ctx
-    raise HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated"
-    )
+    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
 
 
 async def verify_token(
@@ -159,6 +143,7 @@ async def verify_token(
     request.state.user_id = ctx.user_id
 
     from app.models.auth import Tenant
+
     result = await db.execute(select(Tenant).where(Tenant.id == ctx.tenant_id))
     tenant_row = result.scalar_one_or_none()
     request.state.plan = tenant_row.plan if tenant_row else "free"
@@ -169,10 +154,6 @@ async def verify_token(
 async def verify_token_ws(token: str) -> dict:
     """WebSocket token verification — JWT only."""
     try:
-        return jwt.decode(
-            token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm]
-        )
+        return jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
     except JWTError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")

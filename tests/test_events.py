@@ -86,9 +86,7 @@ class TestReplayDecision:
         from app.routers.events import replay_decision
 
         store = MagicMock()
-        store.replay_decision = AsyncMock(
-            return_value={"status": "not_found", "decision_id": "unknown"}
-        )
+        store.replay_decision = AsyncMock(return_value={"status": "not_found", "decision_id": "unknown"})
         token = {"sub": "test", "tenant_id": "tenant-1"}
 
         with patch("app.routers.events.EventStore", return_value=store):

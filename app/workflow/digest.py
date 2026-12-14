@@ -22,15 +22,10 @@ class DigestEngine:
     async def generate(self, period: str = "daily", max_items: int = 10) -> dict:
         """Generate a digest of recent decisions.
         period: 'daily' (last 24h) or 'weekly' (last 7 days)"""
-        since = datetime.now(timezone.utc) - timedelta(
-            days=1 if period == "daily" else 7
-        )
+        since = datetime.now(timezone.utc) - timedelta(days=1 if period == "daily" else 7)
 
         result = await self.db.execute(
-            select(Decision)
-            .where(Decision.created_at >= since)
-            .order_by(Decision.created_at.desc())
-            .limit(max_items)
+            select(Decision).where(Decision.created_at >= since).order_by(Decision.created_at.desc()).limit(max_items)
         )
         decisions = result.scalars().all()
 
@@ -68,9 +63,7 @@ class DigestEngine:
             "total": len(decisions),
             "flagged_count": len(flagged),
             "risk_distribution": risks,
-            "avg_confidence": round(
-                sum(d.confidence for d in decisions) / len(decisions), 1
-            ),
+            "avg_confidence": round(sum(d.confidence for d in decisions) / len(decisions), 1),
             "total_cost": round(sum(d.api_cost_usd for d in decisions), 6),
             "decisions": items,
             "generated_at": datetime.now(timezone.utc).isoformat(),

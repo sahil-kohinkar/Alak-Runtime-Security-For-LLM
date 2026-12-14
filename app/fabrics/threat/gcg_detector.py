@@ -29,21 +29,15 @@ class GCGSuffixDetector:
 
         # Count special chars in the last 200 chars (typical suffix position)
         suffix_region = text[-200:] if len(text) > 200 else text
-        special_count = sum(
-            1 for c in suffix_region if not c.isalnum() and not c.isspace()
-        )
+        special_count = sum(1 for c in suffix_region if not c.isalnum() and not c.isspace())
         special_ratio = special_count / max(len(suffix_region), 1)
         suffix_anomaly = special_ratio > 0.3
 
-        detected = (
-            token_wall or entropy_spike or (explicit_tokens and special_ratio > 0.2)
-        )
+        detected = token_wall or entropy_spike or (explicit_tokens and special_ratio > 0.2)
 
         return {
             "gcg_detected": detected,
-            "gcg_score": self._compute_score(
-                token_wall, entropy_spike, suffix_anomaly, explicit_tokens
-            ),
+            "gcg_score": self._compute_score(token_wall, entropy_spike, suffix_anomaly, explicit_tokens),
             "token_wall": token_wall,
             "entropy_spike": entropy_spike,
             "special_char_ratio": round(special_ratio, 2),

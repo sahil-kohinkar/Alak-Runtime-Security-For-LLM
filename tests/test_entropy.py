@@ -3,9 +3,7 @@ from app.fabrics.trust.entropy import EntropyEngine
 
 
 def make_response(answer: str, confidence: float = 85.0) -> ModelResponse:
-    return ModelResponse(
-        provider="test", answer=answer, confidence=confidence, latency_ms=100
-    )
+    return ModelResponse(provider="test", answer=answer, confidence=confidence, latency_ms=100)
 
 
 def test_entropy_perfect_agreement():

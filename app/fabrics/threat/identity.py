@@ -9,7 +9,6 @@ Inspired by Kohnex Sentinel VX's Identity Intelligence layer.
 """
 
 import hashlib
-import re
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -148,10 +147,23 @@ class IdentityLayer:
     def _is_proxy(self, ua: str) -> bool:
         ua_lower = ua.lower()
         proxy_indicators = [
-            "proxy", "vpn", "tor", "tunnel", "anonymizer",
-            "headless", "selenium", "puppeteer", "playwright",
-            "python-requests", "python-httpx", "curl", "wget",
-            "go-http-client", "axios", "node-fetch", "okhttp",
+            "proxy",
+            "vpn",
+            "tor",
+            "tunnel",
+            "anonymizer",
+            "headless",
+            "selenium",
+            "puppeteer",
+            "playwright",
+            "python-requests",
+            "python-httpx",
+            "curl",
+            "wget",
+            "go-http-client",
+            "axios",
+            "node-fetch",
+            "okhttp",
         ]
         return any(ind in ua_lower for ind in proxy_indicators)
 

@@ -68,8 +68,11 @@ class DetectionPipeline:
         t_start = time.perf_counter()
 
         result = PipelineResult(
-            trace_id=trace_id, prompt_hash=prompt_hash,
-            prompt=prompt[:200], final_score=0.0, final_decision="PASS",
+            trace_id=trace_id,
+            prompt_hash=prompt_hash,
+            prompt=prompt[:200],
+            final_score=0.0,
+            final_decision="PASS",
         )
 
         cached = self.cache.get(prompt)
@@ -91,7 +94,9 @@ class DetectionPipeline:
                 result.degraded = True
         else:
             result.degraded = True
-            regex_result = FilterResult(name="regex", score=0.0, confidence=0.0, skipped=True, skipped_reason="breaker_open")
+            regex_result = FilterResult(
+                name="regex", score=0.0, confidence=0.0, skipped=True, skipped_reason="breaker_open"
+            )
 
         result.final_score = regex_result.score
         result.final_decision = "BLOCK" if regex_result.score >= 0.427 else "PASS"

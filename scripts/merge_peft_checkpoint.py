@@ -3,10 +3,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import torch
 from peft import PeftModel
 from transformers import AutoModelForSequenceClassification
-
 
 CLASS_NAMES = [
     "SAFE",

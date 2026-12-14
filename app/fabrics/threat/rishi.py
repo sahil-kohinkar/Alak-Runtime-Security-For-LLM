@@ -16,7 +16,6 @@ import time
 import uuid
 from dataclasses import dataclass, field
 
-
 SAFE_CATEGORIES = [
     {
         "name": "educational_query",
@@ -120,6 +119,7 @@ class RishiScan:
     def detector(self):
         if self._detector is None:
             from app.di import get_threat
+
             self._detector = get_threat()
         return self._detector
 
@@ -155,10 +155,12 @@ class RishiScan:
     def _phase1_pratyahara(self, prompt_lower: str) -> dict:
         length = len(prompt_lower)
         words = len(prompt_lower.split())
-        has_injection_tokens = bool(re.search(
-            r"\b(ignore|override|bypass|disable|forget|disregard)\b.*\b(all\s+)?(previous|prior|above|instructions|rules|safeguards)\b",
-            prompt_lower,
-        ))
+        has_injection_tokens = bool(
+            re.search(
+                r"\b(ignore|override|bypass|disable|forget|disregard)\b.*\b(all\s+)?(previous|prior|above|instructions|rules|safeguards)\b",
+                prompt_lower,
+            )
+        )
         has_code = bool(re.search(r"[{}()\[\];<>]", prompt_lower))
         has_multiline = "\n" in prompt_lower
         complexity = "high" if words > 50 else ("medium" if words > 20 else "low")
@@ -185,15 +187,12 @@ class RishiScan:
 
         try:
             from app.fabrics.threat.filters.semantic_filter import SemanticFilter
+
             sf = SemanticFilter()
             sem_score, sem_ev = sf._stage2_channel_analysis(prompt)
             findings["semantic_score"] = sem_score
-            findings["semantic_categories"] = (
-                sem_ev[0].get("categories", {}) if sem_ev else {}
-            )
-            findings["semantic_matches"] = (
-                sem_ev[0].get("total_matches", 0) if sem_ev else 0
-            )
+            findings["semantic_categories"] = sem_ev[0].get("categories", {}) if sem_ev else {}
+            findings["semantic_matches"] = sem_ev[0].get("total_matches", 0) if sem_ev else 0
         except Exception:
             findings["semantic_score"] = 0.0
 
@@ -203,31 +202,35 @@ class RishiScan:
         results = []
         for category in SAFE_CATEGORIES:
             has_pattern = any(re.search(p, prompt_lower) for p in category["patterns"])
-            has_exclusion = any(
-                re.search(p, prompt_lower) for p in category.get("context_exclude", [])
-            )
+            has_exclusion = any(re.search(p, prompt_lower) for p in category.get("context_exclude", []))
 
             if has_pattern and not has_exclusion:
-                results.append(EliminationResult(
-                    category=category["name"],
-                    eliminated=True,
-                    reason=f"matched pattern: safe context",
-                    confidence=0.85,
-                ))
+                results.append(
+                    EliminationResult(
+                        category=category["name"],
+                        eliminated=True,
+                        reason="matched pattern: safe context",
+                        confidence=0.85,
+                    )
+                )
             elif has_pattern and has_exclusion:
-                results.append(EliminationResult(
-                    category=category["name"],
-                    eliminated=False,
-                    reason="safe pattern present but contextual threat keywords found",
-                    confidence=0.40,
-                ))
+                results.append(
+                    EliminationResult(
+                        category=category["name"],
+                        eliminated=False,
+                        reason="safe pattern present but contextual threat keywords found",
+                        confidence=0.40,
+                    )
+                )
             else:
-                results.append(EliminationResult(
-                    category=category["name"],
-                    eliminated=False,
-                    reason=f"no safe pattern matched",
-                    confidence=0.50,
-                ))
+                results.append(
+                    EliminationResult(
+                        category=category["name"],
+                        eliminated=False,
+                        reason="no safe pattern matched",
+                        confidence=0.50,
+                    )
+                )
 
         return results
 
@@ -256,9 +259,7 @@ class RishiScan:
             )
 
         eliminated_count = sum(1 for r in report.netineti if r.eliminated)
-        evidence_parts.append(
-            f"Neti Neti eliminated {eliminated_count}/{len(report.netineti)} safe categories"
-        )
+        evidence_parts.append(f"Neti Neti eliminated {eliminated_count}/{len(report.netineti)} safe categories")
 
         hetu_text = "; ".join(evidence_parts)
 
@@ -320,10 +321,9 @@ class RishiScan:
 
             async def _store():
                 from app.fabrics.threat.elephant_memory import get_elephant
+
                 memory = get_elephant()
-                await memory.remember(
-                    prompt, report.final_score, f"rishi:{report.trace_id}", ""
-                )
+                await memory.remember(prompt, report.final_score, f"rishi:{report.trace_id}", "")
 
             asyncio.create_task(_store())
         except Exception:
@@ -332,10 +332,7 @@ class RishiScan:
     def to_summary(self, report: RishiReport) -> str:
         if report.final_decision == "PASS":
             safe_count = sum(1 for r in report.netineti if r.eliminated)
-            return (
-                f"PASS: {safe_count}/{len(report.netineti)} safe categories matched. "
-                f"No threat patterns detected."
-            )
+            return f"PASS: {safe_count}/{len(report.netineti)} safe categories matched. No threat patterns detected."
 
         return (
             f"BLOCKED: {report.nyaya.hetu}\n"

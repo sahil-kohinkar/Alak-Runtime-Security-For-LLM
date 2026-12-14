@@ -24,9 +24,7 @@ class TrustLedger:
 
         # Link 1: The query
         query_hash = hashlib.sha256(
-            json.dumps(
-                {"query": decision_result.get("query", "")}, sort_keys=True
-            ).encode()
+            json.dumps({"query": decision_result.get("query", "")}, sort_keys=True).encode()
         ).hexdigest()[:16]
         block1 = TrustLedger._make_block("query", query_hash, prev_hash)
         chain.append(block1)
@@ -51,10 +49,7 @@ class TrustLedger:
         votes = decision_result.get("model_consensus", [])
         votes_hash = hashlib.sha256(
             json.dumps(
-                [
-                    {"p": v.get("provider", ""), "c": v.get("confidence", 0)}
-                    for v in votes
-                ],
+                [{"p": v.get("provider", ""), "c": v.get("confidence", 0)} for v in votes],
                 sort_keys=True,
             ).encode()
         ).hexdigest()[:16]
@@ -90,9 +85,7 @@ class TrustLedger:
                     "confidence": decision_result.get("confidence", 0),
                     "risk": decision_result.get("risk", ""),
                     "risk_score": decision_result.get("risk_score", 0),
-                    "consensus_agreement": decision_result.get(
-                        "consensus_agreement", 0
-                    ),
+                    "consensus_agreement": decision_result.get("consensus_agreement", 0),
                     "hitl_escalated": decision_result.get("hitl_escalated", False),
                 },
                 sort_keys=True,

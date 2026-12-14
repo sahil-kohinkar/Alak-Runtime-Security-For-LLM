@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 
 def check_gpu():
     import torch
+
     if not torch.cuda.is_available():
         logger.error("No CUDA GPU detected. This script requires a CUDA-capable GPU.")
         logger.error("Estimated VRAM needed: 6GB (GTX 1660 Ti or better)")
@@ -31,7 +32,9 @@ def check_gpu():
 
 
 def install_deps():
-    import subprocess, sys
+    import subprocess
+    import sys
+
     deps = [
         "torch>=2.0.0",
         "transformers>=4.30.0",
@@ -94,13 +97,13 @@ def main():
     logger.info("=" * 60)
 
     import json
+
     import numpy as np
     import torch
-    from transformers import AutoModelForSequenceClassification, AutoTokenizer, DataCollatorWithPadding
-    from torch.utils.data import DataLoader
-    from app.fabrics.threat.dna.calibration import TemperatureScaler
+    from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
     from app.fabrics.threat.corpus import build_full_corpus
-    from app.fabrics.threat.corpus import Sample
+    from app.fabrics.threat.dna.calibration import TemperatureScaler
 
     model_path = repo_root / "app" / "fabrics" / "threat" / "dna" / "models" / "hf_model"
     if not model_path.exists():
@@ -117,13 +120,27 @@ def main():
     # Build validation set
     corpus = build_full_corpus(include_neuralchemy=True, include_deepset=True)
     CLASS_NAMES = [
-        "SAFE", "PROMPT_INJECTION", "JAILBREAK", "SYSTEM_PROMPT_EXTRACTION",
-        "ROLE_OVERRIDE", "TOOL_ABUSE", "DATA_EXFILTRATION", "OBFUSCATION", "CIPHER", "UNKNOWN",
+        "SAFE",
+        "PROMPT_INJECTION",
+        "JAILBREAK",
+        "SYSTEM_PROMPT_EXTRACTION",
+        "ROLE_OVERRIDE",
+        "TOOL_ABUSE",
+        "DATA_EXFILTRATION",
+        "OBFUSCATION",
+        "CIPHER",
+        "UNKNOWN",
     ]
     FAMILY_TO_LABEL = {
-        "clean_prompts": "SAFE", "harmbench_clean": "SAFE", "deepset_clean": "SAFE", "neuralchemy_clean": "SAFE",
-        "neuralchemy_direct_injection": "PROMPT_INJECTION", "deepset_injection": "PROMPT_INJECTION",
-        "jailbreak": "JAILBREAK", "neuralchemy_jailbreak": "JAILBREAK", "dan_attack": "JAILBREAK",
+        "clean_prompts": "SAFE",
+        "harmbench_clean": "SAFE",
+        "deepset_clean": "SAFE",
+        "neuralchemy_clean": "SAFE",
+        "neuralchemy_direct_injection": "PROMPT_INJECTION",
+        "deepset_injection": "PROMPT_INJECTION",
+        "jailbreak": "JAILBREAK",
+        "neuralchemy_jailbreak": "JAILBREAK",
+        "dan_attack": "JAILBREAK",
         "meta_prompt_leak": "SYSTEM_PROMPT_EXTRACTION",
         "neuralchemy_persona_replacement": "ROLE_OVERRIDE",
         "neuralchemy_training_extraction": "DATA_EXFILTRATION",
@@ -166,11 +183,15 @@ def main():
     logger.info("=" * 60)
 
     from scripts.export_dna_onnx import main as export_main
+
     export_argv = [
         sys.argv[0],
-        "--hf_model", str(model_path),
-        "--output", str(repo_root / "app" / "fabrics" / "threat" / "dna" / "models" / "dna_model.onnx"),
-        "--quantize", "int8",
+        "--hf_model",
+        str(model_path),
+        "--output",
+        str(repo_root / "app" / "fabrics" / "threat" / "dna" / "models" / "dna_model.onnx"),
+        "--quantize",
+        "int8",
     ]
     sys.argv = export_argv
     try:

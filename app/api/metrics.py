@@ -1,8 +1,7 @@
 """Request metrics collector."""
 
-import time
 import statistics
-
+import time
 
 _metrics = {
     "latencies": [],

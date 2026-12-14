@@ -110,9 +110,7 @@ class StoryGenome:
         for d in decisions:
             if d.query.lower().strip() == query.lower().strip():
                 continue  # Skip exact self-match
-            overlap = len(set(d.query.lower().split()) & keywords) / max(
-                len(keywords), 1
-            )
+            overlap = len(set(d.query.lower().split()) & keywords) / max(len(keywords), 1)
             similar.append(
                 {
                     "decision_id": d.id,

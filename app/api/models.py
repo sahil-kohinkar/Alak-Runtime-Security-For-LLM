@@ -1,7 +1,8 @@
 """Pydantic schemas for Threat DNA API."""
 
-from pydantic import BaseModel, Field
 from typing import Optional
+
+from pydantic import BaseModel, Field
 
 
 class ScanRequest(BaseModel):

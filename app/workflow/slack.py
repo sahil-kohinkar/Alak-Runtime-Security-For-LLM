@@ -77,9 +77,7 @@ class SlackIntegration:
                     {
                         "type": "button",
                         "text": {"type": "plain_text", "text": "Flag for Review"},
-                        "style": "danger"
-                        if d.get("risk") in ("high", "critical")
-                        else "primary",
+                        "style": "danger" if d.get("risk") in ("high", "critical") else "primary",
                         "value": d.get("decision_id", ""),
                         "action_id": "flag_decision",
                     },

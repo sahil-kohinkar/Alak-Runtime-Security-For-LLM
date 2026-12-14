@@ -96,9 +96,7 @@ REASONING: <brief>"""
         final_answer = verdict["answer"] or proposal
         final_confidence = verdict["confidence"] or proposal_resp.confidence
 
-        cost = self.consensus.estimate_cost(
-            [proposal_resp, attack_resp, defense_resp, judgment_resp]
-        )
+        cost = self.consensus.estimate_cost([proposal_resp, attack_resp, defense_resp, judgment_resp])
 
         return {
             "question": question,

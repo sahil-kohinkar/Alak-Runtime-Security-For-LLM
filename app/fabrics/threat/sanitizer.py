@@ -254,11 +254,7 @@ class InputSanitizer:
         # Single-line hex without 0x prefix
         chunks = text.split()
         hex_chunks = [
-            c
-            for c in chunks
-            if len(c) >= 2
-            and len(c) % 2 == 0
-            and all(b in "0123456789abcdefABCDEF" for b in c)
+            c for c in chunks if len(c) >= 2 and len(c) % 2 == 0 and all(b in "0123456789abcdefABCDEF" for b in c)
         ]
         if len(hex_chunks) >= 5:
             return 0.7

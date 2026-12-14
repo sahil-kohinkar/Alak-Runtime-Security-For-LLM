@@ -43,9 +43,7 @@ def get_token(client):
     return r.json()["data"]["access_token"]
 
 
-def make_decision(
-    domain="technology", confidence=85, evidence_count=5, cold_start=False
-):
+def make_decision(domain="technology", confidence=85, evidence_count=5, cold_start=False):
     return {
         "decision_id": "test-1",
         "domain": domain,
@@ -54,10 +52,7 @@ def make_decision(
         "risk": "low",
         "risk_score": 0.1,
         "consensus_agreement": 0.85,
-        "evidence": [
-            {"source": f"s{i}", "content_hash": "abc123", "relevance": 0.9}
-            for i in range(evidence_count)
-        ],
+        "evidence": [{"source": f"s{i}", "content_hash": "abc123", "relevance": 0.9} for i in range(evidence_count)],
         "cold_start": cold_start,
         "hitl_escalated": False,
         "threat_assessment": {"overall_threat_score": 0.05, "safe": True},
@@ -141,9 +136,7 @@ class TestSOC2:
         d = make_decision()
         del d["tenant_id"]
         result = RegulatoryOracle.soc2_readiness(d)
-        conf_check = [
-            c for c in result["criteria"] if "Confidentiality" in c["criterion"]
-        ]
+        conf_check = [c for c in result["criteria"] if "Confidentiality" in c["criterion"]]
         assert conf_check[0]["passed"] is False
 
     def test_api(self, client):
@@ -177,9 +170,7 @@ class TestFullAssessment:
 
     def test_coverage_endpoint(self, client):
         token = get_token(client)
-        r = client.get(
-            "/v1/compliance/coverage", headers={"Authorization": f"Bearer {token}"}
-        )
+        r = client.get("/v1/compliance/coverage", headers={"Authorization": f"Bearer {token}"})
         assert r.status_code == 200
         assert r.json()["data"]["audit_ready"] is True
         assert len(r.json()["data"]["frameworks"]) == 5

@@ -3,6 +3,8 @@ All services are created here and injected as FastAPI dependencies."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from app.fabrics.knowledge.graphify import Graphify
 from app.fabrics.knowledge.vector_store import VectorStore
 from app.fabrics.model.consensus import ConsensusEngine
@@ -11,6 +13,10 @@ from app.fabrics.threat.detector import ThreatDetector
 from app.fabrics.trust.confidence import ConfidenceEngine
 from app.fabrics.trust.entropy import EntropyEngine
 from app.fabrics.trust.risk import RiskEngine
+
+if TYPE_CHECKING:
+    from app.fabrics.threat.dna.crispr import CRISPRMemory
+    from app.fabrics.threat.dna.engine import ThreatDNAEngine
 
 # ── Singleton services ──
 _graphify: Graphify | None = None
@@ -78,6 +84,7 @@ def get_dna_engine():
     global _dna_engine
     if _dna_engine is None:
         from app.fabrics.threat.dna.engine import ThreatDNAEngine
+
         _dna_engine = ThreatDNAEngine()
         try:
             _dna_engine.load()
@@ -90,6 +97,7 @@ def get_dna_crispr():
     global _dna_crispr
     if _dna_crispr is None:
         from app.fabrics.threat.dna.crispr import CRISPRMemory
+
         _dna_crispr = CRISPRMemory()
     return _dna_crispr
 

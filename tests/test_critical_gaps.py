@@ -74,9 +74,7 @@ class TestGraphIngestion:
         token = get_token(client)
         r = client.post(
             "/v1/graph/ingest",
-            params={
-                "text": "Tesla acquired SolarCity. Elon Musk founded xAI and SpaceX."
-            },
+            params={"text": "Tesla acquired SolarCity. Elon Musk founded xAI and SpaceX."},
             headers={"Authorization": f"Bearer {token}"},
         )
         assert r.status_code == 200
@@ -197,18 +195,14 @@ class TestFeedback:
 
     def test_feedback_stats(self, client):
         token = get_token(client)
-        r = client.get(
-            "/v1/feedback/stats", headers={"Authorization": f"Bearer {token}"}
-        )
+        r = client.get("/v1/feedback/stats", headers={"Authorization": f"Bearer {token}"})
         assert r.status_code == 200
         stats = r.json()["data"]
         assert "total" in stats
         assert "accuracy" in stats
 
     def test_feedback_requires_auth(self, client):
-        r = client.post(
-            "/v1/feedback", params={"decision_id": "x", "was_correct": True}
-        )
+        r = client.post("/v1/feedback", params={"decision_id": "x", "was_correct": True})
         assert r.status_code == 401
 
 

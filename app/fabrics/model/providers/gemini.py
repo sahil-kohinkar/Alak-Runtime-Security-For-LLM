@@ -26,17 +26,7 @@ class GeminiProvider(BaseProvider):
             "Provide a clear, reasoned DECISION with a confidence percentage (0-100). "
             "Format: DECISION: <your answer>\nCONFIDENCE: <number>\nREASONING: <brief>"
         )
-        contents = [
-            {
-                "parts": [
-                    {
-                        "text": f"Context:\n{context}\n\nQuestion:\n{prompt}"
-                        if context
-                        else prompt
-                    }
-                ]
-            }
-        ]
+        contents = [{"parts": [{"text": f"Context:\n{context}\n\nQuestion:\n{prompt}" if context else prompt}]}]
 
         async with httpx.AsyncClient(timeout=60) as client:
             resp = await client.post(

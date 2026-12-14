@@ -23,18 +23,12 @@ class Policy(Base):
 
     id = Column(String, primary_key=True)
     name = Column(String, nullable=False)
-    policy_type = Column(
-        String, nullable=False
-    )  # trust, risk, routing, compliance, approval
+    policy_type = Column(String, nullable=False)  # trust, risk, routing, compliance, approval
     condition = Column(String, nullable=False)  # "risk > 75 AND confidence < 80"
-    action = Column(
-        String, nullable=False
-    )  # "require_human_approval", "block", "escalate"
+    action = Column(String, nullable=False)  # "require_human_approval", "block", "escalate"
     priority = Column(String, default="medium")  # critical, high, medium, low
     enabled = Column(String, default="true")
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class PolicyEvaluationResult(Base):
@@ -47,9 +41,7 @@ class PolicyEvaluationResult(Base):
     matched = Column(Boolean, default=False)
     action_taken = Column(String, default="")
     condition_detail = Column(String, default="")
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class PolicyEngine:
@@ -76,9 +68,7 @@ class PolicyEngine:
         "domain": lambda d: d.get("context", {}).get("domain", "general"),
         "hitl_escalated": lambda d: d.get("hitl_escalated", False),
         "cold_start": lambda d: d.get("cold_start", False),
-        "threat_score": lambda d: d.get("threat_assessment", {}).get(
-            "overall_threat_score", 0
-        ),
+        "threat_score": lambda d: d.get("threat_assessment", {}).get("overall_threat_score", 0),
         "tenant_id": lambda d: d.get("tenant_id", "default"),
         "country": lambda d: d.get("context", {}).get("country", ""),
     }
@@ -97,9 +87,7 @@ class PolicyEngine:
     def __init__(self, db: AsyncSession | None = None):
         self.db = db
 
-    def evaluate(
-        self, decision_result: dict, policies: list[Policy] | None = None
-    ) -> dict:
+    def evaluate(self, decision_result: dict, policies: list[Policy] | None = None) -> dict:
         """Evaluate a decision against all active policies."""
         if policies is None:
             policies = []

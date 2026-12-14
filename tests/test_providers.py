@@ -71,9 +71,7 @@ class TestProviderHealth:
 
         consensus = MagicMock()
         registry = MagicMock()
-        registry.get_health_status = AsyncMock(
-            return_value={"openai": "ok", "anthropic": "degraded"}
-        )
+        registry.get_health_status = AsyncMock(return_value={"openai": "ok", "anthropic": "degraded"})
         db = AsyncMock()
         token = {"sub": "test", "tenant_id": "tenant-1"}
 
@@ -149,9 +147,7 @@ class TestProviderRankings:
         from app.routers.providers import provider_rankings
 
         engine = MagicMock()
-        engine.compute_rankings = AsyncMock(
-            return_value=[{"provider": "openai", "score": 98}]
-        )
+        engine.compute_rankings = AsyncMock(return_value=[{"provider": "openai", "score": 98}])
         db = AsyncMock()
         token = {"sub": "test", "tenant_id": "tenant-1"}
 
@@ -180,9 +176,7 @@ class TestBestProvider:
         from app.routers.providers import best_provider
 
         engine = MagicMock()
-        engine.get_best_provider = AsyncMock(
-            return_value={"provider": "claude", "domain": "general", "score": 94}
-        )
+        engine.get_best_provider = AsyncMock(return_value={"provider": "claude", "domain": "general", "score": 94})
         db = AsyncMock()
         token = {"sub": "test", "tenant_id": "tenant-1"}
 
@@ -197,9 +191,7 @@ class TestBestProvider:
         from app.routers.providers import best_provider
 
         engine = MagicMock()
-        engine.get_best_provider = AsyncMock(
-            return_value={"provider": "gpt-4", "domain": "coding", "score": 96}
-        )
+        engine.get_best_provider = AsyncMock(return_value={"provider": "gpt-4", "domain": "coding", "score": 96})
         db = AsyncMock()
         token = {"sub": "test", "tenant_id": "tenant-1"}
 

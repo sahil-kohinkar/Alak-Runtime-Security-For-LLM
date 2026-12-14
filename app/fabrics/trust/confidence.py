@@ -45,15 +45,11 @@ class ConfidenceEngine:
             return 0.1
 
         count_score = min(len(evidence_items) / 5.0, 1.0)
-        relevance_avg = sum(e.get("relevance", 0.5) for e in evidence_items) / len(
-            evidence_items
-        )
+        relevance_avg = sum(e.get("relevance", 0.5) for e in evidence_items) / len(evidence_items)
 
         return count_score * 0.3 + relevance_avg * 0.7
 
-    def historical_accuracy(
-        self, domain: str = "general", actual_accuracy: float | None = None
-    ) -> float:
+    def historical_accuracy(self, domain: str = "general", actual_accuracy: float | None = None) -> float:
         """Estimated historical accuracy for this domain.
         If actual_accuracy is provided from feedback data, use it directly.
         Falls back to domain priors when no real data exists."""
