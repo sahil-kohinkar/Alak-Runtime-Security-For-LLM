@@ -1,20 +1,21 @@
 """One-time download script for the Threat DNA ONNX model.
 
-The 704 MB model is not committed to this repository. Host it yourself (Hugging
-Face Hub, Google Drive, Mega, S3, a release asset) and point DNA_MODEL_URL at a
-direct download link.
+The 704 MB model is not committed to this repository — it exceeds GitHub's 100 MB
+file limit and ships as a release asset instead.
 
 Usage:
-    export DNA_MODEL_URL="https://example.com/dna_model.onnx"
     python scripts/download_model.py
 
+Override the source if you host it elsewhere:
+    export DNA_MODEL_URL="https://example.com/dna_model.onnx"
+    export DNA_MODEL_SHA256="<hex-digest>"
+
 Optional:
-    DNA_MODEL_SHA256   verify the download against this hex digest
     DNA_MODEL_SIZE     expected size in bytes; a mismatch aborts the download
 
-Google Drive and Mega serve an HTML interstitial rather than the file itself for
-large downloads. Use a direct link (Drive: "uc?export=download&id=...", Mega: use
-megatools or the MEGA SDK) or host on Hugging Face Hub, which serves plain files.
+The default URL points at a GitHub release asset, which serves the file directly.
+Google Drive and Mega do not: they return an HTML page for large downloads, so a
+raw share link will not work here.
 """
 
 import hashlib
@@ -26,6 +27,10 @@ from pathlib import Path
 MODELS_DIR = Path(__file__).resolve().parent.parent / "app" / "fabrics" / "threat" / "dna" / "models"
 DEST = MODELS_DIR / "dna_model.onnx"
 CHUNK = 1024 * 1024
+
+# Published release asset. Override with DNA_MODEL_URL to host it elsewhere.
+DEFAULT_URL = "https://github.com/sahil-kohinkar/alak/releases/download/v0.1.0/dna_model.onnx"
+DEFAULT_SHA256 = "EBD30EFD4B490A86CEB02862CFCF4DA21C1CA6031B443BB08A329DE03A35C60F"
 
 
 def _human(n: int) -> str:
@@ -69,7 +74,7 @@ def download(url: str, dest: Path) -> None:
     print()
     tmp.replace(dest)
 
-    want = os.environ.get("DNA_MODEL_SHA256")
+    want = os.environ.get("DNA_MODEL_SHA256", "").strip() or DEFAULT_SHA256
     if want:
         got = digest.hexdigest()
         if got.lower() != want.lower():
@@ -86,15 +91,7 @@ def main() -> None:
         print("  Delete it first if you want to re-download.")
         return
 
-    url = os.environ.get("DNA_MODEL_URL", "").strip()
-    if not url:
-        raise SystemExit(
-            "DNA_MODEL_URL is not set.\n\n"
-            "The Threat DNA model is not distributed with this repository.\n"
-            "Set DNA_MODEL_URL to a direct download link and run again:\n\n"
-            '    export DNA_MODEL_URL="https://example.com/dna_model.onnx"\n'
-            "    python scripts/download_model.py\n"
-        )
+    url = os.environ.get("DNA_MODEL_URL", "").strip() or DEFAULT_URL
 
     print(f"  Source: {url}")
     download(url, DEST)

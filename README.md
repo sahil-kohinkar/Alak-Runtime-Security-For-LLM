@@ -56,20 +56,18 @@ cp .env.example .env
 
 ### Download the model
 
-The Threat DNA model is **704 MB** and is not distributed with this repository. Fetch it once:
+The Threat DNA model is **704 MB** and is not distributed with this repository — it
+exceeds GitHub's 100 MB file limit. It ships as a release asset instead:
 
 ```bash
-export DNA_MODEL_URL="<direct-download-link>"
+export DNA_MODEL_URL="https://github.com/sahil-kohinkar/alak/releases/download/v0.1.0/dna_model.onnx"
+export DNA_MODEL_SHA256="EBD30EFD4B490A86CEB02862CFCF4DA21C1CA6031B443BB08A329DE03A35C60F"
 python scripts/download_model.py
 ```
 
-Optionally verify it:
-
-```bash
-export DNA_MODEL_SHA256="<hex-digest>"
-```
-
-The downloader writes to `app/fabrics/threat/dna/models/dna_model.onnx`. If the file is missing at startup, the detector raises a clear error telling you to run this script.
+The downloader writes to `app/fabrics/threat/dna/models/dna_model.onnx` and verifies the
+digest. If the file is missing at startup, the detector raises a clear error pointing at
+this script.
 
 > Google Drive and Mega return an HTML page rather than the file for large downloads. Use a direct link, or host the model on Hugging Face Hub, which serves plain files.
 
