@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.fabrics.threat.mahalanobis_ood import get_mahalanobis
 from app.fabrics.threat.vector_knn import get_knn

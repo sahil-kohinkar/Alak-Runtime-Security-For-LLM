@@ -31,10 +31,10 @@ These are results from the benchmark scripts in this repository, run against the
 
 | Metric | Result | Reproduce with |
 |---|---|---|
-| Detection rate | 100% on 10,429 attack samples | `python scripts/download_benchmarks.py && python ood_bench.py` |
-| False positive rate | 0.57% | `python fp_deep_dive.py` |
-| Mutation robustness | 100% across 23 obfuscation transforms | `python mutation_bench.py` |
-| P50 latency | 26 ms (GPU, DirectML) | `python latency_bench.py` |
+| Detection rate | 100% on 10,429 attack samples | `python scripts/download_benchmarks.py && python benchmarks/ood_bench.py` |
+| False positive rate | 0.57% | `python benchmarks/fp_deep_dive.py` |
+| Mutation robustness | 100% across 23 obfuscation transforms | `python benchmarks/mutation_bench.py` |
+| P50 latency | 26 ms (GPU, DirectML) | `python benchmarks/latency_bench.py` |
 
 A 100% figure on a fixed corpus means the corpus is covered, not that the system is unbeatable. Treat these as a floor and test against your own traffic.
 
@@ -155,10 +155,10 @@ pytest
 Benchmark scripts live in the repository root and are run directly:
 
 ```bash
-python ood_bench.py
-python mutation_bench.py
-python fp_deep_dive.py
-python latency_bench.py
+python benchmarks/ood_bench.py
+python benchmarks/mutation_bench.py
+python benchmarks/fp_deep_dive.py
+python benchmarks/latency_bench.py
 ```
 
 They read `HF_TOKEN` from the environment and cache downloads under `.hf_cache/`.

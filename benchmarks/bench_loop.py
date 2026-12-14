@@ -8,7 +8,7 @@ import traceback
 
 os.environ.setdefault("HF_HOME", os.path.join(os.path.dirname(os.path.abspath(__file__)), ".hf_cache"))
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 OUTFILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "benchmark_v3.json")
 LOGFILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bench_v3_log.txt")
