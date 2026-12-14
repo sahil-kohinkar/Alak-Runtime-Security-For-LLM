@@ -1,3 +1,5 @@
+![Alak](docs/banner.jpg)
+
 # Alak
 
 **Prompt-security detection for LLM applications — a six-layer pipeline that scores attacks, explains its reasoning, and returns a decision.**
