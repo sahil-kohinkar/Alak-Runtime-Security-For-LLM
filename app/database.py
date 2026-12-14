@@ -1,7 +1,10 @@
 """Async database session and engine setup."""
 
+import sys
+
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from app.benchmark import ProviderBenchmark  # noqa: F401
 from app.compliance.contestation import Contestation  # noqa: F401
@@ -26,9 +29,17 @@ from app.policy import Policy, PolicyEvaluationResult  # noqa: F401
 from app.registry import ProviderHealth  # noqa: F401
 from app.workflow.webhook import WebhookDelivery, WebhookSubscription  # noqa: F401
 
+# Tests build and tear down their own event loops per module. A pooled
+# connection is bound to the loop that created it, so reusing one across loops
+# raises "got Future attached to a different loop" and "Event loop is closed".
+# Running without a pool sidesteps that entirely; the cost is irrelevant in
+# tests.
+_under_test = "pytest" in sys.modules
+
 engine = create_async_engine(
     settings.database_url,
     echo=False,
+    poolclass=NullPool if _under_test else None,
     connect_args={"check_same_thread": False, "timeout": 30} if "sqlite" in settings.database_url else {},
     pool_pre_ping=True,
 )
