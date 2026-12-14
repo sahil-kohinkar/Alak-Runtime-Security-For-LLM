@@ -36,7 +36,7 @@ class DecisionVersion(Base):
     latency_ms = Column(Integer, default=0)
     api_cost_usd = Column(Float, default=0)
     change_summary = Column(String, default="")  # "confidence_increased", "answer_changed", etc.
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class DecisionVersioner:

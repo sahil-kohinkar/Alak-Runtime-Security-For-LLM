@@ -25,6 +25,8 @@ def setup_db():
             await conn.run_sync(Base.metadata.create_all)
 
     asyncio.run(_init())
+
+    asyncio.run(engine.dispose())
     yield
 
     async def _drop():
@@ -32,6 +34,8 @@ def setup_db():
             await conn.run_sync(Base.metadata.drop_all)
 
     asyncio.run(_drop())
+
+    asyncio.run(engine.dispose())
 
 
 @pytest.fixture

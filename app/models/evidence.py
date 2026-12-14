@@ -15,4 +15,4 @@ class Evidence(Base):
     source_type = Column(String, nullable=False)
     relevance = Column(Float, nullable=False)
     snippet = Column(String)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))

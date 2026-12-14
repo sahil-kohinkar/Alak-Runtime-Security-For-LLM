@@ -23,8 +23,8 @@ class DriftSnapshot(Base):
     __tablename__ = "drift_snapshots"
 
     id = Column(String, primary_key=True)
-    window_start = Column(DateTime, nullable=False)
-    window_end = Column(DateTime, nullable=False)
+    window_start = Column(DateTime(timezone=True), nullable=False)
+    window_end = Column(DateTime(timezone=True), nullable=False)
     decision_count = Column(Float, default=0)
     avg_confidence = Column(Float, default=0)
     avg_agreement = Column(Float, default=0)
@@ -33,7 +33,7 @@ class DriftSnapshot(Base):
     avg_entropy = Column(Float, default=0)
     avg_risk_score = Column(Float, default=0)
     hitl_rate = Column(Float, default=0)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class DriftDetector:

@@ -24,7 +24,7 @@ class FeedbackRecord(Base):
     was_correct = Column(Boolean, nullable=False)
     user_notes = Column(String, default="")
     domain = Column(String, default="general")
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 class FeedbackEngine:
