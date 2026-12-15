@@ -1,4 +1,4 @@
-![Alak](docs/banner.jpg)
+![Alak]
 
 # Alak
 
